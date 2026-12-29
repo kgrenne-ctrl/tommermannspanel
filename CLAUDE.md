@@ -563,6 +563,23 @@ Mobil med én hånd er førsteprioritet. Der dette avsnittet og eldre avsnitt ov
 - Trykkflater minst 44 px. Sjekk 320, 375 og 390 px bredde, uten sideveis rulling, etter endringer.
 - Feilene som ble funnet, har tester i `test/publisering.test.js`.
 
+## Mobilrunden (Kenny 2026-12-29)
+Gjelder foran eldre avsnitt der de er uenige.
+- **Verktøyraden** (`#verktoyrad`) står fast øverst under 1100 px (`--verktoy-hoyde`). `.hurtig` ligger rett
+  under. På lave skjermer (telefonen på siden) og bred skjerm står raden ikke fast. `scroll-padding` på
+  `html` og `scroll-margin-top` på delene holder feltet man går til fri for radene.
+  Trykk på verktøyet man er i, går til toppen, og i Matte til lista.
+- **Trappeskjemaet:** Trappa, Trinnene, Vangen, så sammenlagt Trapphull og «Flere valg» (utstikk, tette
+  opptrinn, vange over forkant, innstillinger, data). Merket «I bruk» (`visBruk`) vises når noe der er
+  fylt inn. Nye sjeldne valg skal dit, og med i `visBruk`.
+- **Trapp har snarveier** (`#t-hurtig`, `visHurtig` i trapp-skjerm.js) som Hel vegg. Skjult uten resultat.
+- **Matte-menyen:** søk (`sokKalkulatorer`, egne ord i `sok` på hver oppføring, må finnes), «Sist brukt» som
+  små knapper og favoritter med stjerne (`favoritter` i nøkkelen `matte`).
+- **Forsiden** viser fire snarveier til Matte: favoritter, så sist brukt, ellers `FORSLAG` i verktoy.js.
+- **Bunnlinja** skyves ut når tastaturet er oppe (`sjekkTastatur`).
+- `trapp-skjerm.js` tegner en lagret trapp mens fila lastes. Konstanter må stå øverst i fila, ellers
+  stopper hele appen for den som har en trapp lagret. Last alltid siden på nytt med lagrede data i testen.
+
 ## Mappestruktur
 ```
 index.html            siden som åpnes i nettleseren

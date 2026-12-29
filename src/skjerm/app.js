@@ -169,7 +169,7 @@ function visLosning(l, alle, indeks) {
     .filter(({ a, i }) => a.innenforAnbefalt || i < 2 || i === indeks);
   const andre = brukbare.length > 1
     ? `<h3>Andre måter å dele feltet på</h3><div class="alternativer">${brukbare.map(({ a, i }) => `
-        <button type="button" data-losning="${i}" class="${i === indeks ? 'aktiv' : ''}">
+        <button type="button" data-losning="${i}" class="${i === indeks ? 'aktiv' : ''}" aria-pressed="${i === indeks}">
           ${a.antallUnderliggere} underbord, omlegg ${mm(a.omlegg, 1)} mm${a.innenforAnbefalt ? '' : ' (over anbefalt)'}
         </button>`).join('')}</div>`
     : '';

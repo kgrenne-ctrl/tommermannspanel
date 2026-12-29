@@ -14,6 +14,17 @@ const linje = finn('bunnlinje');
 const tall = finn('bunn-tall');
 const knapp = finn('bunn-knapp');
 
+// Tastaturet er oppe når man står i et tekstfelt og det synlige området er blitt mye lavere. Da skyves
+// linja ut, så den ikke dekker feltet på telefoner der den ellers hadde lagt seg over tastaturet.
+const hoyest = new Map(); // bredde -> største høyde
+function sjekkTastatur() {
+  const hoyde = window.visualViewport?.height ?? window.innerHeight;
+  const storst = Math.max(hoyde, hoyest.get(window.innerWidth) ?? 0);
+  hoyest.set(window.innerWidth, storst);
+  const skriver = document.activeElement?.matches('input[type="text"], textarea') ?? false;
+  linje.classList.toggle('tastatur', skriver && storst - hoyde > 150);
+}
+
 let del = null;
 let venter = false;
 
@@ -60,5 +71,9 @@ new MutationObserver(snart).observe(document.querySelector('main'), {
   childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'],
 });
 window.addEventListener('scroll', snart, { passive: true });
-window.addEventListener('resize', snart);
+window.addEventListener('resize', () => { sjekkTastatur(); snart(); });
+window.visualViewport?.addEventListener('resize', sjekkTastatur);
+document.addEventListener('focusin', sjekkTastatur);
+document.addEventListener('focusout', () => setTimeout(sjekkTastatur, 50));
+sjekkTastatur();
 snart();
