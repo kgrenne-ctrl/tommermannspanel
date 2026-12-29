@@ -1,11 +1,14 @@
 // Skjermdelen for Matte: menyen med utregningene, og skjema og resultat for den som er åpen.
 // Alt bygges ut fra oppføringene i matte-liste.js. Regner aldri selv, all matematikk ligger i
-// src/matte/. Lagres under nøkkelen «matte»: { apen, verdier: { [id]: {...} }, sist: [id] }.
+// src/matte/. Adressen styrer hva som vises: #matte er menyen, #matte/fall en utregning (se verktoy.js).
+// Lagres under nøkkelen «matte»: { apen, verdier: { [id]: {...} }, sist: [id] }.
 
 import { GRUPPER, KALKULATORER, finnKalkulator, tekstFor, startverdier, erSynlig, lesInndata } from './matte-liste.js';
 import { kort, boks } from './biter.js';
 import { lagre, hent } from './lagring.js';
 import { ikonSvg } from './matte-ikoner.js';
+import { merkeknapp } from './merkemodus.js';
+import { lesTall } from './format.js';
 
 const rot = document.getElementById('matte-del');
 
@@ -56,7 +59,7 @@ function feltHtml(f, v) {
     inndata = `<input id="${id}" data-felt-id="${f.id}" type="text" inputmode="decimal" `
       + `placeholder="${tekstFor(f.plassholder, v)}" value="${String(v[f.id] ?? '').replace(/"/g, '')}">`;
   }
-  return `<div class="matte-felt" data-felt="${f.id}"${erSynlig(f, v) ? '' : ' hidden'}>
+  return `<div class="matte-felt${f.halv ? ' halv' : ''}" data-felt="${f.id}"${erSynlig(f, v) ? '' : ' hidden'}>
     <label class="felt" for="${id}"><span data-ledetekst>${ledetekst}</span>${inndata}</label>
     <p class="hjelp" data-hjelp${hjelp ? '' : ' hidden'}>${hjelp}</p></div>`;
 }
@@ -69,14 +72,14 @@ function visKalkulator(k) {
       <form id="matte-skjema" autocomplete="off" onsubmit="return false">
         <section class="del">
           <h2>${k.tittel}</h2>
-          ${k.felt.map((f) => feltHtml(f, v)).join('')}
+          <div class="matte-rutenett">${k.felt.map((f) => feltHtml(f, v)).join('')}</div>
           <div class="knapperad to">
             <button type="button" class="knapp lenkeknapp" data-eksempel>Fyll inn eksempel</button>
             <button type="button" class="knapp fare" data-tom>Tøm</button>
           </div>
         </section>
       </form>
-      <section id="matte-resultat" aria-live="polite"></section>
+      <section id="matte-resultat"></section>
     </div>`;
   visResultat(k);
 }
@@ -109,8 +112,10 @@ function visVarsler(varsler) {
 }
 
 // Tabell med løpende mål. Første kolonne er nummeret, de andre er tall og står til høyre.
-function listeHtml({ tittel, kolonner, rader }) {
-  return `<table class="maltabell matte-liste">
+function listeHtml({ tittel, kolonner, rader, merk = false, brytes = false }, k) {
+  const knapp = merk ? merkeknapp(`matte-${k.id}`, { tittel, punkter: rader.map(([nr, mal, ...andre]) => ({
+    navn: `Nr ${nr}`, mal, linjer: [kolonner[1], ...andre.map((a, i) => `${kolonner[i + 2].replace(' (mm)', '')}: ${a} mm`)] })) }) : '';
+  return `${knapp}<table class="maltabell matte-liste${brytes ? ' brytes' : ''}">
     <caption>${tittel}</caption>
     <thead><tr>${kolonner.map((k) => `<th>${k}</th>`).join('')}</tr></thead>
     <tbody>${rader.map((rad) => `<tr>${rad.map((celle) => `<td class="tall">${celle}</td>`).join('')}</tr>`).join('')}</tbody>
@@ -138,7 +143,7 @@ function visResultat(k) {
       ${forklaring.length ? `<div class="matte-forklaring">${forklaring.map((t) => `<p>${t}</p>`).join('')}</div>` : ''}
       ${visVarsler(svar.varsler ?? [])}
       ${k.tegn ? `<div class="matte-tegning">${k.tegn(svar, d)}</div>` : ''}
-      ${liste ? listeHtml(liste) : ''}
+      ${liste ? listeHtml(liste, k) : ''}
       <details class="detaljer matte-utregning">
         <summary>Slik er det regnet</summary>
         ${utregning.map((linje) => `<p>${linje}</p>`).join('')}
@@ -148,39 +153,51 @@ function visResultat(k) {
 
 // ---------- Åpne, lukke og endre ----------
 
-function apne(id) {
-  const k = finnKalkulator(id);
-  if (!k) return;
-  tilstand.apen = id;
-  tilstand.verdier[id] = startverdier(k, tilstand.verdier[id]);
-  tilstand.sist = [id, ...tilstand.sist.filter((s) => s !== id)].slice(0, SIST_ANTALL);
+// Åpnet fra menyen: da ligger menyen ett steg tilbake i historikken
+let fraMenyen = false;
+
+export const apenUtregning = () => tilstand.apen;
+
+// Viser menyen (null) eller en utregning. Kalles når adressen endrer seg.
+export function visMatte(id) {
+  const k = id ? finnKalkulator(id) : null;
+  tilstand.apen = k ? k.id : null;
+  if (!k) {
+    fraMenyen = false;
+    visMeny();
+  } else {
+    tilstand.verdier[k.id] = startverdier(k, tilstand.verdier[k.id]);
+    tilstand.sist = [k.id, ...tilstand.sist.filter((s) => s !== k.id)].slice(0, SIST_ANTALL);
+    visKalkulator(k);
+  }
   lagreTilstand();
-  visKalkulator(k);
-  tilToppen();
 }
 
+// Tilbake til menyen, uten at tilbakeknappen på telefonen får et ekstra steg
 function lukk() {
-  tilstand.apen = null;
-  lagreTilstand();
-  visMeny();
-  tilToppen();
+  if (fraMenyen) window.history.back();
+  else window.location.replace('#matte');
 }
 
-// Har man blant seg ned, starter den nye visningen øverst. Ellers blir bryteren stående synlig.
-function tilToppen() {
-  if (rot.getBoundingClientRect().top < 0) rot.scrollIntoView({ block: 'start' });
+// Spør før det som er skrevet inn blir borte, men ikke for ett eller to tall
+function spor(k, tekst) {
+  const fylt = k.felt.filter((f) => f.type === 'tall' && lesTall(tilstand.verdier[k.id][f.id] ?? '') !== null
+    && String(tilstand.verdier[k.id][f.id]) !== String(k.eksempel[f.id] ?? startverdier(k, {})[f.id] ?? ''));
+  return fylt.length < 3 || window.confirm(tekst);
 }
 
 rot.addEventListener('click', (hendelse) => {
   const knapp = hendelse.target.closest('button');
   if (!knapp) return;
-  if (knapp.dataset.kalk) { apne(knapp.dataset.kalk); return; }
+  if (knapp.dataset.kalk) { fraMenyen = true; window.location.hash = `#matte/${knapp.dataset.kalk}`; return; }
   if (knapp.dataset.tilbake !== undefined) { lukk(); return; }
   const k = finnKalkulator(tilstand.apen);
   if (!k) return;
   if (knapp.dataset.eksempel !== undefined) {
+    if (!spor(k, 'Erstatte målene du har skrevet inn med eksempelet?')) return;
     tilstand.verdier[k.id] = startverdier(k, { ...k.eksempel });
   } else if (knapp.dataset.tom !== undefined) {
+    if (!spor(k, 'Tømme alle målene i denne utregningen?')) return;
     tilstand.verdier[k.id] = startverdier(k, {});
   } else {
     return;
@@ -199,13 +216,3 @@ rot.addEventListener('input', (hendelse) => {
   oppdaterSkjema(k);
   visResultat(k);
 });
-
-// ---------- Oppstart ----------
-
-if (tilstand.apen) {
-  const k = finnKalkulator(tilstand.apen);
-  tilstand.verdier[k.id] = startverdier(k, tilstand.verdier[k.id]);
-  visKalkulator(k);
-} else {
-  visMeny();
-}

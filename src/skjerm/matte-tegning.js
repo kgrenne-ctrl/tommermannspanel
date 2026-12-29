@@ -693,3 +693,48 @@ export function tegnSammensatt(r) {
   deler.push(tekst(B / 2, yBunn + 46, `Hjørnet mellom veggene: ${grader(r.vegg)}`, { storrelse: 13, farge: 'var(--tekst-gra)' }));
   return svg(B, yBunn + 56, deler.join(''), `Taklist med helning ${grader(r.helning)} i hjørne på ${grader(r.vegg)}`);
 }
+
+// ---------- Betong (fase M7) ----------
+
+// Formen med navn på målene. Ikke i målestokk: den viser bare hvilket mål som er hvilket.
+export function tegnBetong(r) {
+  const flate = 'fill="var(--skisse-flate)" stroke="var(--skisse-strek)" stroke-width="2" stroke-linejoin="round"';
+  const form = {
+    plate: () => `<path d="M40 90L130 30H360L270 90Z" ${flate}/><path d="M40 90V118H270V90Z" ${flate}/><path d="M270 118L360 58V30L270 90Z" ${flate}/>`
+      + tekst(155, 140, 'Lengde') + tekst(332, 105, 'Bredde') + tekst(4, 126, 'Tykkelse', { anker: 'start', storrelse: 12 }),
+    rund: () => `<path d="M160 35V125A40 13 0 0 0 240 125V35" ${flate}/><ellipse cx="200" cy="35" rx="40" ry="13" ${flate}/>`
+      + tekst(200, 16, 'Diameter') + tekst(254, 88, 'Høyde', { anker: 'start' }),
+    firkant: () => `<path d="M150 45L180 25H250L220 45Z" ${flate}/><path d="M150 45V135H220V45Z" ${flate}/><path d="M220 135L250 115V25L220 45Z" ${flate}/>`
+      + tekst(185, 150, 'Side 1') + tekst(245, 140, 'Side 2', { anker: 'start' }) + tekst(140, 94, 'Høyde', { anker: 'end' }),
+    trapp: () => `<path d="M70 130V105H125V80H180V55H235V30H290V55L125 130Z" ${flate}/>`
+      + '<path d="M70 105L290 5" stroke="none"/><path d="M70 130L235 55" stroke="var(--skisse-strek)" stroke-dasharray="4 4" fill="none"/>'
+      + tekst(60, 122, 'Opptrinn', { anker: 'end', storrelse: 13 }) + tekst(97, 96, 'Inntrinn', { storrelse: 13 })
+      + tekst(215, 115, 'Platetykkelse', { anker: 'start', storrelse: 13 }),
+  }[r.type];
+  return svg(400, 172, form() + tekst(200, 167, 'Ikke i målestokk', { storrelse: 12, farge: 'var(--tekst-gra)' }), 'Skisse av formen med navn på målene');
+}
+
+// ---------- Kappliste (fase M9) ----------
+
+// Hver måte å kappe på som én stripe i riktig forhold, med antallet foran og resten uten farge.
+export function tegnKapp(r) {
+  const x0 = 46; const bredde = 344; const h = 30; const mellom = 12;
+  const px = (v) => (v / r.lengde) * bredde;
+  const vis = r.kapp.slice(0, 8);
+  let ut = '';
+  vis.forEach((k, i) => {
+    const y = 10 + i * (h + mellom);
+    ut += tekst(x0 - 8, y + 21, `${k.antall} ×`, { anker: 'end', vekt: 700 });
+    ut += `<rect x="${x0}" y="${y}" width="${bredde}" height="${h}" fill="none" stroke="var(--linje)" stroke-dasharray="4 3"/>`;
+    let x = x0;
+    for (const b of k.biter) {
+      const w = px(b);
+      ut += `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}" fill="var(--skisse-flate)" stroke="var(--skisse-strek)"/>`;
+      if (w > 42) ut += tekst((x + w / 2).toFixed(1), y + 20, mm(b), { storrelse: 13 });
+      x += w + px(r.snitt);
+    }
+  });
+  const slutt = 10 + vis.length * (h + mellom);
+  if (r.kapp.length > vis.length) ut += tekst(200, slutt + 10, `… og ${r.kapp.length - vis.length} til i tabellen`, { storrelse: 13 });
+  return svg(400, slutt + (r.kapp.length > vis.length ? 20 : 0), ut, 'Hvordan lengdene kappes');
+}

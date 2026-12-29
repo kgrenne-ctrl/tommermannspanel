@@ -13,6 +13,9 @@
 //                 forklaring: [tekst] (valgfri, vises rett under nøkkeltallene),
 //                 liste: { tittel, kolonner: [tekst], rader: [[tekst]] } (valgfri tabell) }
 //   tegn:      (svar, d) => SVG
+//   liste kan også ha merk: true («Ett og ett mål» i stor skrift, bare for løpende mål) og
+//              brytes: true (lang tekst i cellene)
+//   felt kan ha halv: true (to felt ved siden av hverandre)
 //   eksempel:  verdiene «Fyll inn eksempel» legger inn (skal alltid gå opp)
 // d er det som er fylt inn: tall for tallfelt (null når tomt eller skjult), tekst for valg.
 // Ingen kobling til nettleseren her, så alt kan testes med node --test.
@@ -22,10 +25,13 @@ import {
 } from '../matte/tak.js';
 import { regnDiagonal, regnGjaering, regnMangekant, regnSammensatt } from '../matte/vinkel.js';
 import { fordelLikt, fordelSpiler, fordelBord } from '../matte/inndeling.js';
+import { regnBetong } from '../matte/mengde.js';
+import { lagKappliste } from '../matte/kappliste.js';
 import { lesTall, mm, grader } from './format.js';
 import {
   tegnFall, forholdTekst, tegnTrekant, tegnOppforing, tegnDiagonal, tegnInndeling, tegnSpiler, tegnSpilerUtsetting, tegnBord,
   tegnSperre, tegnFuglemunn, tegnGavlstendere, tegnStenderTopp, tegnTakflate, tegnGjaering, tegnMangekant, tegnSammensatt,
+  tegnBetong, tegnKapp,
 } from './matte-tegning.js';
 
 // Rekkefølgen på gruppene i menyen. Grupper uten utregninger vises ikke.
@@ -286,7 +292,7 @@ const oppforing = {
         ['Punkter', String(r.punkter.length), 'Med begge endene'],
       ],
       liste: {
-        tittel: 'Høyde i hvert punkt',
+        tittel: 'Høyde i hvert punkt', merk: true,
         kolonner: ['Nr', 'Fra lav ende (mm)', 'Høyde (mm)'],
         rader: r.punkter.map((p) => [String(p.nr), mm(p.avstand), mm(p.hoyde)]),
       },
@@ -441,7 +447,7 @@ const likAvstand = {
       nokkeltall,
       forklaring: r.merker.length ? ['Mål alle merkene fra samme start, ikke fra merke til merke.'] : [],
       liste: r.merker.length ? {
-        tittel: 'Merker',
+        tittel: 'Merker', merk: true,
         kolonner: ['Nr', 'Fra start (mm)'],
         rader: r.merker.map((m, i) => [String(i + 1), mm(m)]),
       } : null,
@@ -503,7 +509,7 @@ const spiler = {
         `4. Kontroller til slutt: åpningen mot den andre stolpen skal være ${mm(r.apning, 1)} mm.`,
       ] : ['Lysåpningen er ikke større enn største åpning, så det trengs ingen spiler.'],
       liste: r.antall ? {
-        tittel: 'Forkant av hver spile',
+        tittel: 'Forkant av hver spile', merk: true,
         kolonner: ['Nr', 'Fra stolpen (mm)'],
         rader: r.forkant.map((f, i) => [String(i + 1), mm(f)]),
       } : null,
@@ -540,7 +546,7 @@ const bord = {
       ...r.alternativer.map((a) => [`${a.antall} bord`, `${mm(a.spalte, 1)} mm`, a.antall < r.antall ? 'Spalte med ett færre' : 'Spalte med ett mer']),
     ],
     liste: {
-      tittel: 'Forkant av hvert bord',
+      tittel: 'Forkant av hvert bord', merk: true,
       kolonner: ['Nr', 'Fra kanten (mm)'],
       rader: r.forkant.map((f, i) => [String(i + 1), mm(f)]),
     },
@@ -704,7 +710,7 @@ const gavlstendere = {
       `Kapp toppen med saga på ${grader(r.sag)}. Hver lengde er regnet fra første stender og rundet for seg.`,
     ],
     liste: {
-      tittel: 'Lengde på hver stender',
+      tittel: 'Lengde på hver stender', merk: true,
       kolonner: ['Nr', 'Fra første (mm)', 'Kort side', 'Lang side'],
       rader: r.stendere.map((st) => [String(st.nr), mm(st.avstand), mm(st.kort), mm(st.lang)]),
     },
@@ -940,10 +946,150 @@ const sammensatt = {
   eksempel: { helning: '38', vegg: '90' },
 };
 
+// ---------- Betong (fase M7) ----------
+
+const m3 = (x, d = 3) => `${mm(x, d)} m³`;
+const BETONG_HAR = {
+  lengde: ['plate', 'firkant'], bredde: ['plate', 'firkant', 'trapp'], tykkelse: ['plate', 'trapp'],
+  diameter: ['rund'], hoyde: ['rund', 'firkant'], opptrinn: ['trapp'], inntrinn: ['trapp'],
+};
+const betongFelt = (id, ledetekst, plassholder, mer = {}) => ({
+  id, type: 'tall', ledetekst, plassholder, halv: true, vis: (v) => BETONG_HAR[id].includes(v.type), ...mer,
+});
+const BETONG_STYKK = { plate: 'plate', rund: 'søyle', firkant: 'søyle' };
+
+const betong = {
+  id: 'betong',
+  gruppe: 'areal',
+  tittel: 'Betong',
+  beskrivelse: 'Kubikk til plate, såle, søyler og trapp, med svinn',
+  felt: [
+    {
+      id: 'type',
+      type: 'valg',
+      ledetekst: 'Form',
+      standard: 'plate',
+      valg: [
+        { verdi: 'plate', tekst: 'Plate eller såle' },
+        { verdi: 'rund', tekst: 'Rund søyle' },
+        { verdi: 'firkant', tekst: 'Firkantet søyle' },
+        { verdi: 'trapp', tekst: 'Trapp' },
+      ],
+    },
+    betongFelt('lengde', (v) => (v.type === 'firkant' ? 'Side 1 (mm)' : 'Lengde (mm)'), 'f.eks. 6000'),
+    betongFelt('diameter', 'Diameter (mm)', 'f.eks. 300'),
+    betongFelt('opptrinn', 'Opptrinn (mm)', 'f.eks. 170'),
+    betongFelt('inntrinn', 'Inntrinn (mm)', 'f.eks. 275'),
+    betongFelt('bredde', (v) => (v.type === 'firkant' ? 'Side 2 (mm)' : 'Bredde (mm)'), 'f.eks. 1000'),
+    betongFelt('tykkelse', (v) => (v.type === 'trapp' ? 'Platetykkelse (mm)' : 'Tykkelse (mm)'), 'f.eks. 100'),
+    betongFelt('hoyde', 'Høyde (mm)', 'f.eks. 2400'),
+    { id: 'antall', type: 'tall', ledetekst: (v) => (v.type === 'trapp' ? 'Antall trinn' : 'Antall like'),
+      plassholder: (v) => (v.type === 'trapp' ? 'f.eks. 5' : '1'), halv: true },
+    { id: 'svinn', type: 'tall', ledetekst: 'Svinn (%)', plassholder: '0', halv: true },
+  ],
+  mangler: (d) => {
+    const tomt = Object.entries(BETONG_HAR).some(([id, typer]) => typer.includes(d.type) && d[id] === null);
+    return tomt || (d.type === 'trapp' && d.antall === null) ? 'Fyll inn målene for å få kubikk.' : null;
+  },
+  regn: (d) => regnBetong(d),
+  vis: (r, d) => {
+    const opp = Math.ceil(r.medSvinn * 100 - 1e-9) / 100;
+    const nokkeltall = [['Betong', m3(opp, 2), r.svinn > 0 ? `Med ${mm(r.svinn, 1)} % svinn, rundet opp` : 'Uten svinn, rundet opp']];
+    if (r.svinn > 0) nokkeltall.push(['Uten svinn', m3(r.netto), 'Nøyaktig volum']);
+    nokkeltall.push(['Liter', `${mm(Math.ceil(r.medSvinn * 1000 - 1e-6))} l`, '1 m³ er 1000 liter']);
+    if (r.type !== 'trapp' && r.antall > 1) nokkeltall.push([`Per ${BETONG_STYKK[r.type]}`, m3(r.perStykk), `${mm(r.antall)} like`]);
+    if (r.type === 'trapp') {
+      nokkeltall.push(['Trinnene', m3(r.trinn), `${r.antall} trinn`], ['Plata', m3(r.plate), `${mm(r.skra)} mm langs skråningen`]);
+    }
+    const m = (x) => mm(x / 1000, 3);
+    const ganger = r.type !== 'trapp' && r.antall > 1 ? ` × ${mm(r.antall)}` : '';
+    const utregning = {
+      plate: () => [`Lengde × bredde × tykkelse i meter: ${m(d.lengde)} × ${m(d.bredde)} × ${m(d.tykkelse)}${ganger} = ${m3(r.netto)}.`],
+      firkant: () => [`Side × side × høyde i meter: ${m(d.lengde)} × ${m(d.bredde)} × ${m(d.hoyde)}${ganger} = ${m3(r.netto)}.`],
+      rund: () => [`π × radius² × høyde i meter: 3,1416 × ${mm(d.diameter / 2000, 4)}² × ${m(d.hoyde)}${ganger} = ${m3(r.netto)}.`],
+      trapp: () => [
+        `Trinnene: ${r.antall} × ${m(d.opptrinn)} × ${m(d.inntrinn)} / 2 × ${m(d.bredde)} = ${m3(r.trinn)}.`,
+        `Plata: ${m(d.tykkelse)} × ${m(r.skra)} × ${m(d.bredde)} = ${m3(r.plate)}. Skrålengden er ${r.antall} × √(opptrinn² + inntrinn²).`,
+        `Sum: ${m3(r.netto)}.`,
+      ],
+    }[r.type]();
+    if (r.svinn > 0) utregning.push(`Med svinn: ${mm(r.netto, 3)} × ${mm(1 + r.svinn / 100, 3)} = ${m3(r.medSvinn)}.`);
+    return { nokkeltall, utregning };
+  },
+  tegn: (r) => tegnBetong(r),
+  eksempel: { type: 'plate', lengde: '6000', bredde: '4000', tykkelse: '100' },
+};
+
+// ---------- Kappliste (fase M9) ----------
+
+const KAPP_BITER = 10;
+const kappBiter = Array.from({ length: KAPP_BITER }, (_, i) => i + 1);
+const fylt = (v, id) => String(v[id] ?? '').trim() !== '';
+// Neste rad kommer når raden over er påbegynt, så skjemaet ikke er lengre enn det trenger
+const bitVises = (i) => (v) => i === 1 || fylt(v, `l${i - 1}`) || fylt(v, `l${i}`) || fylt(v, `a${i}`);
+
+const kappliste = {
+  id: 'kappliste',
+  gruppe: 'mengde',
+  tittel: 'Kappliste',
+  beskrivelse: 'Hvor mange lengder du trenger, og hva du kapper av hver',
+  felt: [
+    ...kappBiter.flatMap((i) => [
+      { id: `a${i}`, type: 'tall', ledetekst: `Bit ${i}, antall`, plassholder: 'stk', halv: true, vis: bitVises(i) },
+      { id: `l${i}`, type: 'tall', ledetekst: 'Lengde (mm)', plassholder: 'f.eks. 2400', halv: true, vis: bitVises(i) },
+    ]),
+    { id: 'kjop1', type: 'tall', ledetekst: 'Lengde du kjøper (mm)', plassholder: 'f.eks. 5400', halv: true },
+    { id: 'snitt', type: 'tall', ledetekst: 'Sagsnitt (mm)', standard: 3, plassholder: '0', halv: true },
+    { id: 'kjop2', type: 'tall', ledetekst: 'Eller lengde 2', plassholder: 'Valgfri', halv: true, vis: (v) => fylt(v, 'kjop1') || fylt(v, 'kjop2') },
+    { id: 'kjop3', type: 'tall', ledetekst: 'Eller lengde 3', plassholder: 'Valgfri', halv: true, vis: (v) => fylt(v, 'kjop1') || fylt(v, 'kjop3') },
+  ],
+  mangler: (d) => {
+    const pabegynt = kappBiter.filter((i) => d[`l${i}`] !== null || d[`a${i}`] !== null);
+    if (!pabegynt.length) return 'Skriv inn antall og lengde på bitene du trenger.';
+    const nr = pabegynt.find((i) => d[`l${i}`] === null || d[`a${i}`] === null);
+    if (nr) return d[`l${nr}`] === null ? `Skriv inn lengden på bit ${nr}.` : `Skriv inn antallet av bit ${nr}.`;
+    return [d.kjop1, d.kjop2, d.kjop3].every((x) => x === null) ? 'Skriv inn lengden du kan kjøpe.' : null;
+  },
+  regn: (d) => lagKappliste({
+    lengder: [d.kjop1, d.kjop2, d.kjop3],
+    snitt: d.snitt ?? 0,
+    biter: kappBiter.filter((i) => d[`l${i}`] !== null).map((i) => ({ lengde: d[`l${i}`], antall: d[`a${i}`] })),
+  }),
+  vis: (r) => {
+    const nokkeltall = [
+      ['Bestill', `${r.antall} stk`, `à ${mm(r.lengde)} mm`],
+      ['Løpemeter', `${mm(r.lopemeter, 1)} m`, `${r.antallBiter} biter`],
+      ['Til overs', `${mm(r.avkapp * 100, 1)} %`, 'Restbiter og sagsnitt'],
+    ];
+    const forklaring = [];
+    if (r.alternativer.length) {
+      forklaring.push(`${mm(r.lengde)} mm gir færrest løpemeter. ${r.alternativer.map((a) => `Med ${mm(a.lengde)} mm trengs ${a.antall} stk (${mm(a.lopemeter, 1)} m)`).join('. ')}.`);
+    }
+    if (r.forKorte.length) forklaring.push(`${r.forKorte.map((x) => `${mm(x)} mm`).join(' og ')} er for kort for den lengste biten.`);
+    return {
+      nokkeltall,
+      forklaring,
+      liste: {
+        tittel: 'Kapp slik',
+        brytes: true,
+        kolonner: ['Stk', 'Kapp av hver', 'Rest'],
+        rader: r.kapp.map((k) => [String(k.antall), k.biter.map((b) => mm(b)).join(' + '), mm(k.rest)]),
+      },
+      utregning: [
+        `Bitene er til sammen ${mm(r.sumBiter)} mm. Delt på ${mm(r.lengde)} mm blir det minst ${r.nedre} stk.`,
+        `Lengste bit legges først, inn i den første lengden den får plass i. Mellom to biter går ${mm(r.snitt, 1)} mm til sagsnittet.`,
+        'Resten er regnet uten det siste kappet. Lengdene er regnet nøyaktig, uten tillegg for skjeve ender.',
+      ],
+    };
+  },
+  tegn: (r) => tegnKapp(r),
+  eksempel: { a1: '4', l1: '2400', a2: '3', l2: '1800', a3: '2', l3: '1200', kjop1: '5400', snitt: '3' },
+};
+
 // Alle utregningene, i den rekkefølgen de står i menyen innenfor hver gruppe.
 export const KALKULATORER = Object.freeze([
   fallOgTakvinkel, trekanten, oppforing, sperre, gavlstendere, takflate,
-  gjaering, mangekant, sammensatt, diagonal, likAvstand, spiler, bord,
+  gjaering, mangekant, sammensatt, diagonal, likAvstand, spiler, bord, betong, kappliste,
 ]);
 
 export function finnKalkulator(id) {

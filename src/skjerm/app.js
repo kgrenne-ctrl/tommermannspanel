@@ -9,10 +9,13 @@ import { tegnFelt, tegnNullpunkt, tegnHjorne } from './tegning.js';
 import { lesTall, mm } from './format.js';
 import { EGEN, fyllBreddevalg, lesBredde, settBredde, kort, boks, tabell, zoomBoks, kobleZoom } from './biter.js';
 import { lagre, hent } from './lagring.js';
+import { merkeknapp } from './merkemodus.js';
+import { visStandard } from './felt.js';
 import './vegg-skjerm.js';
 import './trapp-skjerm.js';
 import './matte-skjerm.js';
 import './verktoy.js';
+import './bunnlinje.js';
 
 const INNSTILLING_FELT = ['oMin', 'oIdeal', 'oMax', 'toSpikreFraBredde', 'spikeravstand'];
 
@@ -35,6 +38,7 @@ fyllBreddevalg('bo');
 
 for (const navn of INNSTILLING_FELT) {
   finn(navn).value = String(STANDARD_INNSTILLINGER[navn]);
+  visStandard(navn, STANDARD_INNSTILLINGER[navn]);
 }
 
 // Hent feltet som sist ble skrevet inn på denne telefonen
@@ -149,6 +153,12 @@ function oppdater() {
   resultat.innerHTML = visLosning(svar.alle[indeks], svar.alle, indeks);
 }
 
+// Målene til «Ett og ett mål»: venstre kant stort, høyre kant under
+function merkBord(tittel, bord) {
+  return { tittel, punkter: bord.map((b, i) => ({ navn: `${tittel} ${i + 1}`, mal: mm(b.fra),
+    linjer: ['mm til venstre kant', `Høyre kant ${mm(b.til)} mm`] })) };
+}
+
 function visLosning(l, alle, indeks) {
   const varsler = l.varsler.length
     ? boks('varsel', l.varsler.map((v) => `<p>${v.tekst}</p>`).join(''))
@@ -211,7 +221,9 @@ function visLosning(l, alle, indeks) {
     <p class="hjelp">Starten av feltet sett ovenfra, med veggen øverst og påbordene nederst. Tallene er de første målene
       i tabellen under.</p>
     ${hjorne}
+    ${merkeknapp('felt-under', merkBord('Underbord', l.underliggere), 'Merk underbord, ett og ett mål')}
     ${tabell('Underbord', l.underliggere)}
+    ${l.overliggere.length ? merkeknapp('felt-over', merkBord('Påbord', l.overliggere), 'Merk påbord, ett og ett mål') : ''}
     ${tabell('Påbord', l.overliggere)}
     <p class="hjelp">Ikke spikre gjennom to bord. Én spiker i underbordet, spikrene i
       påbordet går i mellomrommet mellom underbordene.</p>

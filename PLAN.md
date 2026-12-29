@@ -73,7 +73,7 @@ Prinsipp fra lommeregner.no og NDLA: kledningen kløyves ikke for å få det til
 - Mulighet for å legge inn målt faktisk bordbredde, siden bordene sjelden er eksakt nominelt mål.
 
 **På byggeplassen**
-- **Merkemodus:** stor skrift, ett mål om gangen, trykk for neste. Laget for å holde i én hånd med tommestokken i den andre.
+- **Merkemodus:** stor skrift, ett mål om gangen, trykk for neste (bygget 2026-12-29 som «Ett og ett mål», `src/skjerm/merkemodus.js`). Laget for å holde i én hånd med tommestokken i den andre.
 - Lengde på distanseklosser (= klaringen `g`), så man kan kappe en mal og slippe å måle hvert bord.
 - Toleranse: hvor mye klaringen kan variere før omlegget går under minimum. Forteller hvor tilgivende feltet er.
 - Virker uten nett (PWA), kan legges på hjemskjermen.

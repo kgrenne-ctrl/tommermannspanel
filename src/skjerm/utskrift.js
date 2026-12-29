@@ -7,6 +7,7 @@ import { lagOppsettliste } from '../tommermann/vegg.js';
 import { lagHjorneoversikt, hjorneLinjer, kontrollerFirkant, naboer } from '../tommermann/hus.js';
 import { tegnVegg, tegnHjorne, tegnHus } from './tegning.js';
 import { mm } from './format.js';
+import { STANDARD_INNSTILLINGER, STANDARD_VEGG } from '../tommermann/fagverdier.js';
 
 const HJORNETYPE = { mot: 'Mot naboveggen', forbi: 'Går forbi', kasse: 'Hjørnekasse' };
 const BORD = { O: 'Påbord', U: 'Underbord' };
@@ -31,7 +32,10 @@ function startNavn(sv) {
 const rader = (par) => par.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('');
 
 // Inndata for én vegg (det som står i skjemaet, slik det ble tolket)
-function inndataTabell(v) {
+// Innstillinger som ikke er endret, står tomme på veggen. Da gjelder standardverdien, og den skrives ut.
+function inndataTabell(vegg) {
+  const v = { ...STANDARD_INNSTILLINGER, ...STANDARD_VEGG,
+    ...Object.fromEntries(Object.entries(vegg).filter(([, verdi]) => verdi !== undefined && verdi !== null)) };
   const hjorne = (side) => {
     const h = v.hjorner?.[side] ?? {};
     const bord = side === 'venstre' ? v.hjorneVenstre : v.hjorneHoyre;
@@ -125,7 +129,7 @@ export function lagUtskrift({ hus, alle, husSvar, liste, versjon, dato = new Dat
     `<tr><th colspan="3">${f.nr}. ${vask(f.navn)}</th></tr>${f.biter.map((b) => `<tr><td>${b.antall} stk</td><td>${tall(b.lengde)} mm</td><td>${b.dim.navn}, ${b.del.toLowerCase()}</td></tr>`).join('')}${(f.kloyves ?? []).map((kl) => `<tr><td colspan="3">${kl.tekst ?? 'Hjørnebord'} kløyves til ${tall(kl.bredde, 1)} mm</td></tr>`).join('')}`).join('')}</tbody></table>`).join('')}
   </section>` : '';
 
-  const data = JSON.stringify({ app: 'tommermannspanel', versjon, hus });
+  const data = JSON.stringify({ app: 'tommermannspanel', versjon, hus: utenPriser(hus) });
   const tid = `${String(dato.getDate()).padStart(2, '0')}.${String(dato.getMonth() + 1).padStart(2, '0')}.${dato.getFullYear()}`;
   return `<header class="u-topp"><img src="assets/BAKOY_logo_hvit_transparent.png" alt="Bakøy Entreprenør AS">
       <div><strong>Tømmermannspanel</strong><br>Utskrift ${tid}, versjon ${vask(versjon)}</div></header>
@@ -134,6 +138,11 @@ export function lagUtskrift({ hus, alle, husSvar, liste, versjon, dato = new Dat
       <p>Kopier teksten under og lim den inn under «Data for eksempler» i appen for å få nøyaktig det samme.</p>
       <pre>${vask(data)}</pre></section>
     <footer class="u-bunn">Bakøy Entreprenør AS</footer>`;
+}
+
+// Dataene kopieres og sendes videre, så prisene tas ut. De blir bare på telefonen.
+export function utenPriser(hus) {
+  return { ...hus, materialer: { ...hus.materialer, priser: {} } };
 }
 
 // Leser data som er limt inn. Gir huset, eller kaster en feil med forklaring på norsk.

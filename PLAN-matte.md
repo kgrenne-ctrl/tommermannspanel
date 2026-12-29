@@ -206,6 +206,8 @@ En oppføring i `matte-liste.js` ser omtrent slik ut:
 | M9 Kappliste | Biter og lengder inn, bestilling og kapp ut, nedre grense | Kontrolleksempelet går grønt, og en ekte kappliste fra Kenny gir et svar han godtar |
 | M10 Finpuss | Favoritter, søk i lista, kopier eller del svaret, utskrift | Avklares med Kenny da |
 
+Status 2026-12-29: M7 er delvis bygget (betong til plate, rund, firkant og trapp). M9 Kappliste er bygget, og kontrolleksempelet går grønt. Sagsnitt 3 mm er fortsatt en antakelse. Gjenstår i M7: vegg og gavl med fratrekk, tommer og trelast.
+
 Én fase om gangen. Opus går ikke videre før Kenny sier fra. Ferdige faser publiseres uten å spørre (Kenny 2026-11-16, se appens CLAUDE.md). Hver fase avsluttes med grønne tester og at skjermen er sett på i mobil og bred bredde.
 
 ## 8. Tester som må finnes

@@ -539,6 +539,30 @@ Claude-mappe. Ved uenighet gjelder den fila.
 - Se appen lokalt i nettleseren inne i Claude-appen: `python3 -m http.server 8000 --bind 127.0.0.1`
   (uten `--bind` svarte ikke serveren der 2026-11-11).
 
+## Gjennomgang før publisering (2026-12-29)
+Mobil med én hånd er førsteprioritet. Der dette avsnittet og eldre avsnitt over er uenige, gjelder dette.
+- **Adressen** tolkes i `src/skjerm/rute.js`. `#matte/<id>` er én utregning, så tilbakeknappen går til
+  lista. Snarveier (`href="#del-…"`) ruller uten å endre adressen (`verktoy.js`). Før kastet de brukeren
+  til forsiden. Ukjent adresse gir forsiden bare når stedet ikke finnes i et verktøy.
+- **Bunnlinja** (`bunnlinje.js`, under 1100 px): status eller de to første nøkkeltallene, og «Se
+  resultat» / «Endre mål». Den er det eneste stedet skjermleseren leser opp nye svar (`aria-live`).
+  `data-bunn` på første `.del` i resultatet overstyrer teksten.
+- **«Ett og ett mål»** (`merkemodus.js`, Merkemodus i PLAN.md): `merkeknapp(nøkkel, { tittel, punkter })`
+  gir knappen. Tilbakeknappen lukker, plassen huskes så lenge målene er like, skjermen holdes på.
+  I Matte: `liste.merk: true`, bare på lister med løpende mål.
+- **Matte-oppføringer** kan ha `halv: true` på felt (to ved siden av hverandre) og `liste.brytes: true`.
+- **Tallfelt** (`felt.js`): sier fra når teksten ikke er et tall, og Enter går til neste felt. «2.400» er 2400.
+- **Grenser** mot at appen låser seg: felt og vegg 100 m, trapp 20 m høyde, innlegg 100 mm.
+- **Priser** går ikke ut av telefonen: de er ikke med i delt materialliste, «Kopier data» eller utskriftens
+  data (`utenPriser`). Beløpene vises fortsatt på skjermen.
+- Eksempel og tøm spør først når noe er fylt inn. Trapphullet er sammenlagt når trappa er ute.
+- **sw.js**: installeringen henter alt ferskt (`cache: 'reload'`), siden lagres bare der, og nettet får
+  3 sekunder før den lagrede siden vises.
+- **Betong** (`src/matte/mengde.js`) og **Kappliste** (`src/matte/kappliste.js`) er bygget. Sagsnitt 3 mm
+  er en antakelse. Kapplista er ikke garantert beste løsning, og viser nedre grense.
+- Trykkflater minst 44 px. Sjekk 320, 375 og 390 px bredde, uten sideveis rulling, etter endringer.
+- Feilene som ble funnet, har tester i `test/publisering.test.js`.
+
 ## Mappestruktur
 ```
 index.html            siden som åpnes i nettleseren
@@ -550,7 +574,7 @@ assets/               logo og app-ikoner
 src/tommermann/       regnemodellen for kledning: felt, vegg, hus (hjørner), materialer, fagverdier
 src/trapp/            regnemodellen for trapp: inndeling og trinnliste (solver.js), uttatt vange
                       (vange.js), trapphull og fri høyde, materialer og fagverdier
-src/matte/            regnemodellen for Matte: fall og tak (tak.js), diagonal (vinkel.js), inndeling (inndeling.js), flere filer per fase
+src/matte/            regnemodellen for Matte: fall og tak (tak.js), diagonal (vinkel.js), inndeling (inndeling.js), betong (mengde.js), kappliste
 src/skjerm/           skjermdelen (felt, vegg, trapp, merking av vange, matte, tegning, utskrift,
                       lagring, tallformat, felles biter, versjonssjekk, verktøyvelger)
 scripts/versjon.mjs   setter versjonsnummer på filene (kjøres ved commit)
