@@ -9,6 +9,7 @@
   --tekst-gra: #5B6472;        /* undertitler, hjelpetekst */
   --linje: #D7DEE6;            /* hårstreker */
   --kant: #B9C4D2;             /* kanten på felt man skriver i */
+  --plassholder: #7A8697;      /* eksempeltall i tomme felt */
   --flate: #EEF3FA;            /* infobokser og rolige knapper */
   --stripe: #F7F9FC;           /* annenhver rad i tabeller */
   --side: #F1F4F8;             /* bakgrunnen bak kortene */
@@ -16,6 +17,7 @@
   --hvit: #FFFFFF;
   --fokus: rgba(7, 78, 162, 0.22);                 /* ring rundt feltet man står i */
   --skygge: 0 1px 2px rgba(13, 38, 76, 0.05), 0 4px 14px rgba(13, 38, 76, 0.05);
+  --skygge-bunn: 0 -4px 12px rgba(13, 38, 76, 0.10);
   --skygge-topp: 0 4px 12px rgba(13, 38, 76, 0.10);
 
   /* Statusbokser */
@@ -46,6 +48,7 @@
   --font: Aptos, system-ui, sans-serif;
   --radius: 14px;              /* kort */
   --radius-liten: 10px;        /* felt og knapper */
+  --bunn-hoyde: 72px;          /* linja nederst på telefonen */
   --hurtig-hoyde: 60px;        /* snarveiene øverst, brukes når siden blar til en del */
 }
 
@@ -68,7 +71,7 @@ body {
 .toppband {
   background: var(--bakoy-bla);
   color: var(--hvit);
-  padding: 12px 16px;
+  padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
   border-bottom: 4px solid var(--bakoy-oransje);
   display: flex;
   align-items: center;
@@ -198,7 +201,7 @@ input[type="text"], select, textarea {
 
 select { text-overflow: ellipsis; }
 
-input[type="text"]::placeholder, textarea::placeholder { color: var(--kant); }
+input[type="text"]::placeholder, textarea::placeholder { color: var(--plassholder); opacity: 1; }
 
 input[type="text"]:focus, select:focus, textarea:focus {
   outline: 0;
@@ -275,7 +278,7 @@ input[type="text"]:focus, select:focus, textarea:focus {
   box-shadow: none;
 }
 
-.undervalg span { min-height: 42px; font-size: 16px; }
+.undervalg span { min-height: 46px; font-size: 16px; }
 
 /* Bokser som kan åpnes: innstillinger, feltkort, detaljer. Egen pil i stedet for nettleserens. */
 summary { list-style: none; cursor: pointer; }
@@ -331,7 +334,7 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 
 .hjelp {
   color: var(--tekst-gra);
-  font-size: 14.5px;
+  font-size: 15px;
   margin: 6px 0;
 }
 
@@ -422,7 +425,7 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 
 .nokkeltall {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -430,7 +433,7 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 .kort {
   background: var(--flate);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 12px clamp(9px, 3.2vw, 14px);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -440,13 +443,13 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 .nokkeltall .kort:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 .kort-tittel {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--tekst-gra);
 }
 
 .kort-verdi {
-  font-size: 27px;
+  font-size: clamp(20px, 6.2vw, 27px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--bakoy-bla);
@@ -455,7 +458,7 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 }
 
 .kort-under {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--tekst-gra);
 }
 
@@ -490,7 +493,7 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 }
 .merke-teller { font-variant-numeric: tabular-nums; color: var(--tekst-gra); text-align: center; white-space: nowrap; }
 .merke-kontroll .knapp { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
-.merke-glider { width: 100%; margin: 12px 0; accent-color: var(--bakoy-bla); }
+.merke-glider { width: 100%; height: 48px; margin: 4px 0; accent-color: var(--bakoy-bla); }
 .merkevisning .lenkeknapp { margin-bottom: 0; background: var(--hvit); }
 
 /* Vangen reises: dreies fra flatt til slik den står, så kommer trinnene fram */
@@ -601,8 +604,8 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 
 .maltabell th {
   text-align: right;
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  letter-spacing: 0.02em;
   color: var(--bla-mork);
   text-transform: uppercase;
   border-bottom: 2px solid var(--bakoy-bla);
@@ -801,7 +804,7 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 .liste li { margin: 4px 0; }
 
 footer {
-  padding: 8px 16px 28px;
+  padding: 8px 16px calc(28px + env(safe-area-inset-bottom));
   font-size: 14px;
   color: var(--tekst-gra);
   text-align: center;
@@ -865,6 +868,7 @@ footer {
 .ingen-brudd { white-space: nowrap; }
 .kappliste tr.felt-rad td { font-weight: 600; background: var(--flate); }
 .kappliste td:first-child { white-space: nowrap; }
+.kappliste tr.felt-rad td, .kappliste td[colspan] { white-space: normal; }
 
 /* ---------- Slik setter du opp ---------- */
 
@@ -886,7 +890,9 @@ footer {
 .oppsett-tall strong { display: block; font-size: 23px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--bakoy-bla); }
 .oppsett-felt .liten { display: block; font-size: 13px; color: var(--tekst-gra); }
 
-.detaljer > summary { font-weight: 700; font-size: 17px; min-height: 28px; }
+.detaljer > summary { font-weight: 700; font-size: 17px; min-height: 48px; }
+.del.detaljer { padding-top: 6px; padding-bottom: 6px; }
+.del.detaljer[open] { padding-bottom: 16px; }
 .detaljer[open] > summary { margin-bottom: 8px; }
 .viktig { font-weight: 600; color: var(--bla-mork); margin: 6px 0 0; }
 
@@ -903,7 +909,7 @@ footer p { margin: 4px 0; }
 /* ---------- Forsiden ---------- */
 
 /* Logoen er en lenke til forsiden */
-.topp-hjem { display: block; flex: none; border-radius: 6px; }
+.topp-hjem { display: flex; align-items: center; min-height: 48px; margin: -9px 0; flex: none; border-radius: 6px; }
 .topp-hjem:focus-visible { outline: 3px solid var(--fokus); outline-offset: 3px; }
 
 .forside-tittel {
@@ -1068,7 +1074,7 @@ footer p { margin: 4px 0; }
 .matte-utregning p { font-size: 15px; margin: 6px 0; font-variant-numeric: tabular-nums; }
 /* Tallene i Matte kan være lange («10 000 mm»), så de er litt mindre enn i Kledning og Trapp og
    får bryte før «mm» heller enn å gå ut av kortet. Tusenskillet er hardt mellomrom og bryter ikke. */
-#matte-resultat .kort-verdi { font-size: 22px; white-space: normal; }
+#matte-resultat .kort-verdi { font-size: clamp(18px, 5.6vw, 22px); white-space: normal; }
 /* Det tømreren skal gjøre med svaret, rett under nøkkeltallene */
 .matte-forklaring { margin: 4px 0 12px; }
 .matte-forklaring p { margin: 6px 0; }
@@ -1077,6 +1083,87 @@ footer p { margin: 4px 0; }
 
 @media (min-width: 600px) {
   .matte-meny { grid-template-columns: 1fr 1fr; }
+}
+
+/* To korte felt ved siden av hverandre (antall og lengde i kapplista) */
+.matte-rutenett { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.matte-felt { grid-column: 1 / -1; min-width: 0; }
+.matte-felt.halv { grid-column: auto; }
+.maltabell.brytes td.tall { white-space: normal; }
+.maltabell.brytes td:nth-child(2), .maltabell.brytes th:nth-child(2) { text-align: left; }
+
+/* Tallfelt der det som er skrevet ikke er et tall */
+input[aria-invalid="true"], input[aria-invalid="true"]:focus { border-color: var(--feil-tekst); background: var(--feil-flate); }
+.feltfeil { color: var(--feil-tekst); font-size: 14.5px; font-weight: 600; }
+
+.merkeknapp { margin-top: 4px; }
+
+/* ---------- Linja nederst på telefonen (bunnlinje.js) ---------- */
+
+.bunnlinje {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--bunn-hoyde);
+  padding: 10px max(12px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--hvit);
+  border-top: 1px solid var(--linje);
+  box-shadow: var(--skygge-bunn);
+}
+.bunn-tall { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-weight: 600; font-size: 16px; line-height: 1.25; }
+.bunn-tall small { display: block; font-size: 13px; font-weight: 600; color: var(--tekst-gra); }
+.bunn-tall strong { font-size: 19px; color: var(--bakoy-bla); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bunnlinje .knapp { flex: none; min-height: 52px; }
+.har-bunnlinje footer { padding-bottom: calc(var(--bunn-hoyde) + 28px + env(safe-area-inset-bottom)); }
+
+/* ---------- «Ett og ett mål» (merkemodus.js): over hele skjermen, knappene nederst ---------- */
+
+#merkemodus {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--hvit);
+  color: var(--tekst);
+}
+#merkemodus[open] { display: flex; flex-direction: column; gap: 14px; }
+.merk-topp { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.merk-topp small { display: block; font-size: 16px; color: var(--tekst-gra); }
+.merk-midt { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: safe center; text-align: center; }
+.merk-midt p { margin: 0; }
+.merk-midt .merk-navn { font-size: 24px; font-weight: 700; }
+.merk-midt .merk-mal { font-size: min(30vw, 34vh, 190px); font-weight: 700; line-height: 1.1; color: var(--bakoy-bla); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.merk-midt .merk-mal.lang { font-size: min(23vw, 34vh, 190px); }
+.merk-linjer p { font-size: 20px; margin: 4px 0; }
+.merk-framdrift { height: 8px; border-radius: 4px; background: var(--flate); overflow: hidden; }
+.merk-framdrift span { display: block; height: 100%; background: var(--bakoy-oransje); }
+.merk-bunn { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+.merk-bunn .knapp { min-height: 76px; font-size: 21px; }
+/* Telefonen på siden: tall og knapper får plass i høyden */
+@media (max-height: 480px) {
+  #merkemodus[open] { gap: 6px; }
+  .merk-bunn .knapp { min-height: 56px; }
+  .merk-linjer p { font-size: 16px; }
+}
+
+/* De minste telefonene (320 px): litt tettere, så ingenting går utenfor kortet */
+@media (max-width: 350px) {
+  .maltabell { font-size: 17px; }
+  .maltabell th, .maltabell td { padding-left: 5px; padding-right: 5px; }
+  .merke-kontroll .knapp { font-size: 15px; padding-left: 6px; padding-right: 6px; }
+  .toppband img { height: 23px; }
+  .toppband h1 { font-size: 17px; }
+  .verktoyrad .modusvalg span { font-size: 15px; }
+  .hjemknapp { width: 48px; }
 }
 
 /* ---------- Større skjermer ---------- */
@@ -1097,6 +1184,8 @@ footer p { margin: 4px 0; }
 /* Bred skjerm: det man fyller inn står til venstre, resultatet til høyre. Skjemaet blir stående
    og blar for seg selv, så resultatet kan leses mens man endrer målene. */
 @media (min-width: 1100px) {
+  .bunnlinje { display: none; }
+  .har-bunnlinje footer { padding-bottom: 28px; }
   main { max-width: 1320px; padding: 20px 24px; }
   .modusvalg { max-width: 440px; }
   .verktoyrad { max-width: 504px; }

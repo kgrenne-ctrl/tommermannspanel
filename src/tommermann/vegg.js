@@ -29,11 +29,12 @@
 // - jevnt:     alle innlegg velges samtidig, jevnest omlegg over hele veggen (velgJevnt)
 // - lik:       lik avstand mellom påbordene over hele veggen (velgLikAvstand)
 
-import { losFeltFleksibel } from './solver.js';
+import { losFeltFleksibel, MAKS_LENGDE } from './solver.js';
 import { STANDARD_INNSTILLINGER, STANDARD_VEGG, STANDARD_BREDDER } from './fagverdier.js';
 
 const SLINGRING = 1e-6;
 const MINSTE_APNING = 300; // mm. Mindre enn dette er nesten alltid en tastefeil.
+const MAKS_INNLEGG = 100; // mm. Mer enn dette er en tastefeil, og gjør regningen svært treg.
 const TYPENAVN = { vindu: 'Vindu', dor: 'Dør', port: 'Port' };
 
 export function losVegg(inndata) {
@@ -494,7 +495,7 @@ function kontroller(inn, apninger) {
   const feil = [];
   const tall = (v) => typeof v === 'number' && Number.isFinite(v);
   for (const [navn, v] of [['Vegglengde', inn.lengde], ['Vegghøyde', inn.hoyde],
-    ['Bredde underligger', inn.bu], ['Bredde overligger', inn.bo]]) {
+    ['Bredde på underbord', inn.bu], ['Bredde på påbord', inn.bo]]) {
     if (!tall(v) || v <= 0) feil.push(`${navn} må være et tall større enn 0.`);
   }
   for (const [navn, v] of [['Tykkelse underbord', inn.tykkelseUnder], ['Tykkelse påbord', inn.tykkelseOver]]) {
@@ -510,6 +511,9 @@ function kontroller(inn, apninger) {
     ['Høyre hjørne', inn.hjorneHoyre]]) {
     if (v !== 'U' && v !== 'O') feil.push(`${navn} må være 'U' eller 'O'.`);
   }
+  if (inn.lengde > MAKS_LENGDE) feil.push(`Vegglengden er over ${MAKS_LENGDE / 1000} meter. Sjekk at målet er i mm.`);
+  if (inn.innleggMin < 0) feil.push('Innlegget på karmen kan ikke være under 0.');
+  if (inn.innleggMax > MAKS_INNLEGG) feil.push(`Største innlegg kan ikke være over ${MAKS_INNLEGG} mm.`);
   if (!(inn.innleggMin <= inn.innleggStandard && inn.innleggStandard <= inn.innleggMax)) {
     feil.push('Innlegg må ha minimum ≤ standard ≤ maks.');
   }

@@ -13,6 +13,8 @@ import { lesTall, mm } from './format.js';
 import { kort, boks, zoomBoks, kobleZoom } from './biter.js';
 import { EKSEMPELTRAPP } from './eksempel.js';
 import { lagre, hent } from './lagring.js';
+import { merkeknapp } from './merkemodus.js';
+import { visStandard } from './felt.js';
 
 const skjema = document.getElementById('trapp-skjema');
 const resultat = document.getElementById('trapp-resultat');
@@ -41,9 +43,13 @@ let avspilling = null;
 kobleZoom(resultat);
 for (const navn of INNSTILLINGER) finn(`t-${navn}`).value = String(STANDARD_TRAPP[navn]);
 for (const navn of MATERIAL) finn(`t-${navn}`).value = String(STANDARD_TRAPP[navn]);
+for (const navn of [...INNSTILLINGER, ...MATERIAL, 'vangeBredde', 'vangeTykkelse']) visStandard(`t-${navn}`, STANDARD_TRAPP[navn]);
 finn('t-vangeBredde').value = String(STANDARD_TRAPP.vangeBredde);
 finn('t-vangeTykkelse').value = String(STANDARD_TRAPP.vangeTykkelse);
 finn('t-nese').value = String(STANDARD_TRAPP.nese);
+
+// Slik skjemaet er når ingenting er fylt inn, til «Tøm trappa» og eksempelet
+const TOM = lesTilstand();
 
 const lagret = hent('trapp');
 if (lagret) settTilstand(lagret);
@@ -53,12 +59,32 @@ skjema.addEventListener('input', () => { valgtIndeks = 0; oppdater(); });
 
 finn('t-eksempel').addEventListener('click', () => {
   const e = EKSEMPELTRAPP;
-  settTilstand({ type: e.type, hoyde: String(e.hoyde), ovre: e.ovreTrinn, bredde: String(e.bredde),
+  if (harInnhold() && !window.confirm('Erstatte trappa som er lagt inn nå med eksempeltrappa?')) return;
+  settTilstand({ ...TOM, type: e.type, hoyde: String(e.hoyde), ovre: e.ovreTrinn, bredde: String(e.bredde),
     lengdevalg: e.lengdevalg, antall: String(e.trinnbord.antall), bordbredde: String(e.trinnbord.bredde),
     spalte: String(e.trinnbord.spalte), nese: String(e.nese) });
   valgtIndeks = 0;
   oppdater();
 });
+
+finn('t-tom').addEventListener('click', () => {
+  if (harInnhold() && !window.confirm('Tømme trappa? Alle målene og innstillingene går tilbake til start.')) return;
+  settTilstand(TOM);
+  valgtIndeks = 0;
+  merkeIndeks = 0;
+  oppdater();
+});
+
+// Trapphullet trengs bare inne, så delen åpnes når en trapp inne velges
+finn('t-type').addEventListener('input', () => {
+  if (finn('t-type').value !== 'utvendig') finn('t-trapphull').open = true;
+});
+
+// Står det en trapp i skjemaet som ikke er eksempelet?
+function harInnhold() {
+  const hoyde = finn('t-hoyde').value.trim();
+  return hoyde !== '' && hoyde !== String(EKSEMPELTRAPP.hoyde);
+}
 
 resultat.addEventListener('click', (hendelse) => {
   const knapp = hendelse.target.closest('button');
@@ -241,6 +267,7 @@ function settTilstand(t) {
       ['etasjeskiller', 't-etasjeskiller'], ['hullLengde', 't-hullLengde'], ['stusstrinnTykkelse', 't-stusstrinnTykkelse']]) {
       if (t[felt] !== undefined) finn(id).value = t[felt];
     }
+    finn('t-trapphull').open = Boolean(finn('t-etasjeskiller').value.trim() || finn('t-hullLengde').value.trim());
     for (const [n, v] of Object.entries(t.innstillinger ?? {})) if (finn(`t-${n}`)) finn(`t-${n}`).value = v;
   } catch {
     // Lagret tilstand fra en eldre versjon som ikke passer: start blankt
@@ -488,9 +515,9 @@ function visMaterialer(liste, l) {
   if (!liste.ok) {
     return `<section class="del"><h2>Materialer</h2><p class="hjelp stor">${liste.feil.join(' ')}</p></section>`;
   }
-  const bestill = liste.linjer.map((x) => `<tr><td>${x.del}</td><td>${x.dim.navn}</td><td>${x.hel
+  const bestill = liste.linjer.map((x) => `<tr><td>${x.del}</td><td class="ingen-brudd">${x.dim.navn}</td><td>${x.hel
     ? `${x.antall} stk à minst ${mm(x.lengde)} mm` : `<strong>${mm(x.bestill)} lm</strong> <small>(netto ${mm(x.netto, 1)})</small>`}</td></tr>`).join('');
-  const kapp = liste.linjer.map((x) => `<tr><td class="tall">${x.antall} stk</td><td class="tall">${mm(x.lengde)} mm</td><td>${x.del} ${x.dim.navn}</td></tr>`).join('');
+  const kapp = liste.linjer.map((x) => `<tr><td class="tall">${x.antall} stk</td><td class="tall">${mm(x.lengde)} mm</td><td>${x.del} <span class="ingen-brudd">${x.dim.navn}</span></td></tr>`).join('');
   const vite = liste.varsler.filter((v) => v.niva === 'vite').map((v) => `<p>${v.tekst}</p>`).join('');
   const valgt = liste.antallVanger === liste.anbefaltVanger ? 'Som anbefalt' : `Anbefalt ${liste.anbefaltVanger}`;
   return `
@@ -523,6 +550,9 @@ function visVange(l, v, valg) {
   const rader = v.merker.map((m, i) => `<tr><td>${i}</td><td>${m.hjelp ? '<small>hjelpespiss, kappes bort</small> ' : ''}${mm(m.avstand)}</td></tr>`).join('');
   const tegninger = {
     spisser: `${zoomBoks('vange', tegnVangeFlatt(v, valg))}
+        ${merkeknapp('spisser', { tittel: 'Spissene på vangen', punkter: v.merker.map((m, i) => ({ navn: `Spiss ${i}`,
+    mal: mm(m.avstand), linjer: ['mm fra spiss 0', i === 0 ? `Spiss 0 står ${mm(v.spissFraEnden)} mm fra enden av bordet` : '',
+      m.hjelp ? 'Hjelpespiss, kappes bort til slutt' : ''] })) }, 'Merk spissene, ett og ett mål')}
         <table class="maltabell">
           <caption>Spisser langs overkanten</caption>
           <thead><tr><th>Spiss</th><th>Fra spiss 0 (mm)</th></tr></thead>

@@ -3,48 +3,54 @@
 // endres, ser nettleseren at dette er en ny fil, henter alt på nytt og sletter det gamle.
 //
 // - Selve siden (index.html) og versjon.json hentes fra nett først, så man får nyeste versjon
-//   når man har dekning. Uten nett brukes det som er lagret.
+//   når man har dekning. Uten nett, eller når nettet ikke svarer på 3 sekunder, brukes det som er lagret.
 // - Alt annet (skript med ?v=nummer, stil, bilder) hentes fra lageret først. Filene har
 //   versjonsnummer i navnet, så en lagret fil er aldri utdatert.
 
 // versjon:start (settes av scripts/versjon.mjs, ikke rediger for hånd)
-const VERSJON = '20261116-205606';
+const VERSJON = '20261229-082015';
 const FILER = [
   "./",
   "./versjon.json",
   "./manifest.webmanifest",
-  "./css/stil.css?v=20261116-205606",
-  "./src/matte/inndeling.js?v=20261116-205606",
-  "./src/matte/tak.js?v=20261116-205606",
-  "./src/matte/vinkel.js?v=20261116-205606",
-  "./src/skjerm/app.js?v=20261116-205606",
-  "./src/skjerm/biter.js?v=20261116-205606",
-  "./src/skjerm/eksempel.js?v=20261116-205606",
-  "./src/skjerm/format.js?v=20261116-205606",
-  "./src/skjerm/lagring.js?v=20261116-205606",
-  "./src/skjerm/matte-ikoner.js?v=20261116-205606",
-  "./src/skjerm/matte-liste.js?v=20261116-205606",
-  "./src/skjerm/matte-skjerm.js?v=20261116-205606",
-  "./src/skjerm/matte-tegning.js?v=20261116-205606",
-  "./src/skjerm/oppdater.js?v=20261116-205606",
-  "./src/skjerm/tegning.js?v=20261116-205606",
-  "./src/skjerm/trapp-merking.js?v=20261116-205606",
-  "./src/skjerm/trapp-skjerm.js?v=20261116-205606",
-  "./src/skjerm/trapp-tegning.js?v=20261116-205606",
-  "./src/skjerm/trapp-utskrift.js?v=20261116-205606",
-  "./src/skjerm/utskrift.js?v=20261116-205606",
-  "./src/skjerm/vegg-skjerm.js?v=20261116-205606",
-  "./src/skjerm/verktoy.js?v=20261116-205606",
-  "./src/tommermann/fagverdier.js?v=20261116-205606",
-  "./src/tommermann/hus.js?v=20261116-205606",
-  "./src/tommermann/materialer.js?v=20261116-205606",
-  "./src/tommermann/solver.js?v=20261116-205606",
-  "./src/tommermann/vegg.js?v=20261116-205606",
-  "./src/trapp/fagverdier.js?v=20261116-205606",
-  "./src/trapp/materialer.js?v=20261116-205606",
-  "./src/trapp/solver.js?v=20261116-205606",
-  "./src/trapp/trapphull.js?v=20261116-205606",
-  "./src/trapp/vange.js?v=20261116-205606",
+  "./css/stil.css?v=20261229-082015",
+  "./src/matte/inndeling.js?v=20261229-082015",
+  "./src/matte/kappliste.js?v=20261229-082015",
+  "./src/matte/mengde.js?v=20261229-082015",
+  "./src/matte/tak.js?v=20261229-082015",
+  "./src/matte/vinkel.js?v=20261229-082015",
+  "./src/skjerm/app.js?v=20261229-082015",
+  "./src/skjerm/biter.js?v=20261229-082015",
+  "./src/skjerm/bunnlinje.js?v=20261229-082015",
+  "./src/skjerm/eksempel.js?v=20261229-082015",
+  "./src/skjerm/felt.js?v=20261229-082015",
+  "./src/skjerm/format.js?v=20261229-082015",
+  "./src/skjerm/lagring.js?v=20261229-082015",
+  "./src/skjerm/matte-ikoner.js?v=20261229-082015",
+  "./src/skjerm/matte-liste.js?v=20261229-082015",
+  "./src/skjerm/matte-skjerm.js?v=20261229-082015",
+  "./src/skjerm/matte-tegning.js?v=20261229-082015",
+  "./src/skjerm/merkemodus.js?v=20261229-082015",
+  "./src/skjerm/oppdater.js?v=20261229-082015",
+  "./src/skjerm/rute.js?v=20261229-082015",
+  "./src/skjerm/tegning.js?v=20261229-082015",
+  "./src/skjerm/trapp-merking.js?v=20261229-082015",
+  "./src/skjerm/trapp-skjerm.js?v=20261229-082015",
+  "./src/skjerm/trapp-tegning.js?v=20261229-082015",
+  "./src/skjerm/trapp-utskrift.js?v=20261229-082015",
+  "./src/skjerm/utskrift.js?v=20261229-082015",
+  "./src/skjerm/vegg-skjerm.js?v=20261229-082015",
+  "./src/skjerm/verktoy.js?v=20261229-082015",
+  "./src/tommermann/fagverdier.js?v=20261229-082015",
+  "./src/tommermann/hus.js?v=20261229-082015",
+  "./src/tommermann/materialer.js?v=20261229-082015",
+  "./src/tommermann/solver.js?v=20261229-082015",
+  "./src/tommermann/vegg.js?v=20261229-082015",
+  "./src/trapp/fagverdier.js?v=20261229-082015",
+  "./src/trapp/materialer.js?v=20261229-082015",
+  "./src/trapp/solver.js?v=20261229-082015",
+  "./src/trapp/trapphull.js?v=20261229-082015",
+  "./src/trapp/vange.js?v=20261229-082015",
   "./assets/BAKOY_logo_hvit_transparent.png",
   "./assets/ikon-180.png",
   "./assets/ikon-192.png",
@@ -54,8 +60,12 @@ const FILER = [
 
 const LAGER = `tommermannspanel-${VERSJON}`;
 
+// Filene hentes ferske fra nettet (cache: 'reload'). Ellers kunne en gammel side fra nettleserens
+// eget lager bli lagret sammen med nye skript, og appen ville ikke startet uten nett.
 self.addEventListener('install', (hendelse) => {
-  hendelse.waitUntil(caches.open(LAGER).then((lager) => lager.addAll(FILER)).then(() => self.skipWaiting()));
+  hendelse.waitUntil(caches.open(LAGER)
+    .then((lager) => lager.addAll(FILER.map((fil) => new Request(fil, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (hendelse) => {
@@ -73,14 +83,7 @@ self.addEventListener('fetch', (hendelse) => {
   const erVersjon = url.pathname.endsWith('/versjon.json');
 
   if (erSiden || erVersjon) {
-    // Nett først, lageret uten nett. Siden lagres uten ?v= i adressen.
-    hendelse.respondWith(fetch(request).then((svar) => {
-      if (svar.ok && erSiden) {
-        const kopi = svar.clone();
-        caches.open(LAGER).then((lager) => lager.put('./', kopi));
-      }
-      return svar;
-    }).catch(() => caches.match(erSiden ? './' : request, { ignoreSearch: erVersjon })));
+    hendelse.respondWith(nettForst(request, erSiden ? './' : './versjon.json'));
     return;
   }
 
@@ -93,3 +96,15 @@ self.addEventListener('fetch', (hendelse) => {
     return svar;
   })));
 });
+
+// Nett først, men aldri lenger ventetid enn VENTETID når siden er lagret: med én strek dekning på
+// stillaset kan nettet henge i et halvt minutt. Siden lagres bare ved installering, sammen med
+// skriptene den hører til, så det som ligger i lageret alltid passer sammen.
+const VENTETID = 3000;
+async function nettForst(request, lagretSom) {
+  const fraNett = fetch(request, { cache: 'no-cache' });
+  const lagret = await (await caches.open(LAGER)).match(lagretSom);
+  if (!lagret) return fraNett;
+  const forSent = new Promise((ferdig) => { setTimeout(() => ferdig(lagret), VENTETID); });
+  return Promise.race([fraNett.then((svar) => (svar.ok ? svar : lagret), () => lagret), forSent]);
+}

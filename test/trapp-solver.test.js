@@ -68,7 +68,7 @@ test('Kontrolleksempel 2: innvendig trapp 2700 mm på 3640 mm lengde', () => {
   omtrent(l.inntrinn, 260);
   omtrent(l.formel, 620);
   omtrent(l.vinkel, 34.7);
-  assert.equal(l.varsler.length, 0);
+  assert.equal(l.varsler.filter((v) => v.niva !== 'vite').length, 0);
 
   const fjorten = medOpptrinn(svar, 14);
   omtrent(fjorten.opptrinn, 192.9);

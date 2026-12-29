@@ -29,6 +29,10 @@ export const IKONER = Object.freeze({
   spiler: '<path d="M2.5 4.5h19"/><path d="M3 4.5v17M21 4.5v17"/><path class="t" d="M7.5 6.5v15M12 6.5v15M16.5 6.5v15"/><path class="a" d="M3 14h4.5"/>',
   // Terrassebord og spaltekledning: bord side om side med spalte
   bord: '<path d="M2.5 3.5h3.6v17H2.5zM8.1 3.5h3.6v17H8.1zM13.7 3.5h3.6v17h-3.6zM19.3 3.5h2.2v17h-2.2"/><path class="a" d="M6.1 22.5h2"/>',
+  // Betong: plate med tykkelse
+  betong: '<path d="M2.5 11L9 5.5h12.5L15 11z"/><path d="M2.5 11v5.5H15V11M15 16.5l6.5-5.5V5.5"/><path class="a" d="M5.5 13.8h1M9 13.8h1M12 13.8h.6"/>',
+  // Kappliste: to lengder delt i biter
+  kappliste: '<path d="M2.5 5h19v5h-19zM2.5 14h19v5h-19z"/><path class="a" d="M10 3.5v8M16.5 3.5v8M13 12.5v8"/>',
 });
 
 // SVG-en for ett symbol, eller tom tekst når utregningen ikke har symbol

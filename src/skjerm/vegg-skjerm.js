@@ -8,8 +8,10 @@ import { STANDARD_INNSTILLINGER, STANDARD_VEGG, STANDARD_HJORNE } from '../tomme
 import { tegnVegg, tegnSnitt, tegnHjorne, tegnHus } from './tegning.js';
 import { lesTall, mm, trygtNavn } from './format.js';
 import { EGEN, fyllBreddevalg, settBredde, kort, boks, tabell, zoomBoks, kobleZoom } from './biter.js';
+import { merkeknapp } from './merkemodus.js';
+import { visStandard } from './felt.js';
 import { lagre, hent } from './lagring.js';
-import { lagUtskrift, lesEksempeldata } from './utskrift.js';
+import { lagUtskrift, lesEksempeldata, utenPriser } from './utskrift.js';
 import { EKSEMPELHUS } from './eksempel.js';
 
 const finn = (id) => document.getElementById(id);
@@ -53,9 +55,11 @@ let prisDimensjoner = '';
 kobleZoom(resultat);
 fyllBreddevalg('vbu');
 fyllBreddevalg('vbo');
-for (const navn of INNSTILLINGER) finn(`v-${navn}`).value = String(STANDARD[navn]);
+for (const navn of INNSTILLINGER) { finn(`v-${navn}`).value = String(STANDARD[navn]); visStandard(`v-${navn}`, STANDARD[navn]); }
 finn('v-tykkelseUnder').value = String(STANDARD.tykkelseUnder);
 finn('v-tykkelseOver').value = String(STANDARD.tykkelseOver);
+for (const navn of ['tykkelseUnder', 'tykkelseOver']) visStandard(`v-${navn}`, STANDARD[navn]);
+for (const navn of ['kapptillegg', 'svinn']) visStandard(`m-${navn}`, STANDARD_MATERIALER[navn]);
 finn('v-hjorneVenstre').value = STANDARD.hjorneVenstre;
 finn('v-hjorneHoyre').value = STANDARD.hjorneHoyre;
 for (const [, Side] of SIDER) {
@@ -122,8 +126,10 @@ skjema.addEventListener('click', (hendelse) => {
   } else if (knapp.dataset.fjern !== undefined) {
     knapp.closest('.apning').remove();
   } else if (knapp.id === 'v-eksempel') {
+    if (!spor('Erstatte veggen som er lagt inn nå med eksempelveggen?')) return;
     fyllEksempel();
   } else if (knapp.id === 'v-tom') {
+    if (!spor('Tømme veggen? Lengden og alle åpningene blir borte.')) return;
     tomVeggen();
   } else if (knapp.dataset.vegg !== undefined) {
     byttVegg(Number(knapp.dataset.vegg));
@@ -223,6 +229,7 @@ resultat.addEventListener('input', (hendelse) => {
 // ---------- Åpninger ----------
 
 function leggTilApning({ type, x = '', bredde = '', hoyde = '', bunn, fokus = true }) {
+  const v = (t) => String(t ?? '').replace(/[&<>"]/g, '');
   const standardBunn = type === 'vindu' ? '' : '0';
   const kortet = document.createElement('div');
   kortet.className = 'apning';
@@ -234,10 +241,10 @@ function leggTilApning({ type, x = '', bredde = '', hoyde = '', bunn, fokus = tr
       <button type="button" class="knapp fjern" data-fjern aria-label="Fjern åpningen">Fjern</button>
     </div>
     <div class="to-kol">
-      <label class="felt"><span>Fra venstre hjørne</span><input class="a-x" type="text" inputmode="decimal" value="${x}"></label>
-      <label class="felt"><span>Bredde</span><input class="a-bredde" type="text" inputmode="decimal" value="${bredde}"></label>
-      <label class="felt"><span>Høyde på karm</span><input class="a-hoyde" type="text" inputmode="decimal" value="${hoyde}"></label>
-      <label class="felt"><span>Underkant fra bakken</span><input class="a-bunn" type="text" inputmode="decimal" value="${bunn ?? standardBunn}"></label>
+      <label class="felt"><span>Fra venstre hjørne (mm)</span><input class="a-x" type="text" inputmode="decimal" value="${v(x)}"></label>
+      <label class="felt"><span>Bredde (mm)</span><input class="a-bredde" type="text" inputmode="decimal" value="${v(bredde)}"></label>
+      <label class="felt"><span>Høyde på karm (mm)</span><input class="a-hoyde" type="text" inputmode="decimal" value="${v(hoyde)}"></label>
+      <label class="felt"><span>Underkant fra bakken (mm)</span><input class="a-bunn" type="text" inputmode="decimal" value="${v(bunn ?? standardBunn)}"></label>
     </div>`;
   liste.append(kortet);
   if (fokus && x === '') kortet.querySelector('.a-x').focus();
@@ -389,6 +396,7 @@ function nyVegg() {
 
 function slettVegg() {
   if (hus.vegger.length <= 1) {
+    if (!spor('Tømme veggen? Lengden og alle åpningene blir borte.')) return false;
     tomVeggen();
     return true;
   }
@@ -419,6 +427,12 @@ function synkHjorner() {
       kasse: min.type === 'kasse' && forrige.type !== 'kasse' ? min.kasse : (forrige.kasse ?? min.kasse),
     };
   }
+}
+
+// Spør bare når det står noe på veggen som kan gå tapt
+function spor(tekst) {
+  const harInnhold = finn('v-lengde').value.trim() !== '' || liste.children.length > 0;
+  return !harInnhold || window.confirm(tekst);
 }
 
 function tomVeggen() {
@@ -633,7 +647,7 @@ function visVegg(r) {
   const materialDel = visMaterialer(sisteListe);
 
   return `
-    <section class="del" id="del-resultat">
+    <section class="del" id="del-resultat" data-bunn="${okFelt.length ? `Omlegg ${mm(Math.min(...okFelt.map((f) => f.losning.omlegg)), 1)}–${mm(Math.max(...okFelt.map((f) => f.losning.omlegg)), 1)} mm` : 'Ingen felt går opp'}">
     <div class="del-topp"><h2>Resultat</h2>${statusMerke(r)}</div>
     <div class="nokkeltall">
       ${kort('Felt', r.felt.length, `${okFelt.length - overMaks.length} av ${r.felt.length} innenfor anbefalt omlegg`)}
@@ -815,7 +829,17 @@ function visOppsett(r) {
       Sjekk at det siste slutter på kontrollmålet. Påbordene settes midt over mellomrommet.
       Alle mål er fra venstre hjørne. Mål fra karmen er tryggere ved vinduer og dører.</p>
     ${felt}
+    ${merkeknapp('vegg', merkVegg(r), 'Merk alle underbord, ett og ett mål')}
     <p class="hjelp">Trykk på et felt for å se alle målene i det.</p>`;
+}
+
+// Alle underbord fra venstre til «Ett og ett mål». Mål fra karmen står under når det finnes.
+function merkVegg(r) {
+  return { tittel: r.navn ?? 'Veggen', punkter: lagMerkeliste(r).map((m) => ({ navn: `Underbord ${m.nr}`, mal: mm(m.fra), linjer: [
+    m.fra < 0 ? 'mm: starter utenfor hjørnet' : 'mm fra venstre hjørne',
+    karmTekst(m.fraReferanse, m.referanse),
+    `${m.hoyde}, kloss ${mm(m.klaring, 1)} mm`,
+  ] })) };
 }
 
 function visForslag(r) {
@@ -951,7 +975,9 @@ function visMaterialer(liste) {
 // Del med telefonens Del-meny (SMS, e-post) når den finnes, ellers kopier til utklippstavla
 async function delListe(knapp) {
   if (!sisteListe) return;
-  const tekst = materialTekst(sisteListe, { hjorner: sisteHjorner ? hjorneLinjer(sisteHjorner) : [] });
+  // Uten priser: lista går gjerne til trelast eller andre utenfor firmaet
+  const utenPris = { ...sisteListe, belop: null, linjer: sisteListe.linjer.map((l) => ({ ...l, pris: null, belop: null })) };
+  const tekst = materialTekst(utenPris, { hjorner: sisteHjorner ? hjorneLinjer(sisteHjorner) : [] });
   try {
     if (navigator.share) {
       await navigator.share({ title: 'Materialliste kledning', text: tekst });
@@ -992,7 +1018,7 @@ function skrivUt() {
 
 function eksempeldata() {
   hus.vegger[hus.aktiv] = lesTilstand();
-  return JSON.stringify({ app: 'tommermannspanel', versjon: window.APP_VERSJON ?? '', hus });
+  return JSON.stringify({ app: 'tommermannspanel', versjon: window.APP_VERSJON ?? '', hus: utenPriser(hus) });
 }
 
 async function kopierData() {

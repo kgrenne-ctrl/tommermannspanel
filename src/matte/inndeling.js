@@ -109,6 +109,7 @@ export function fordelSpiler(inndata) {
       niva: 'vite',
       type: 'rekkverk-krav',
       tekst: `Åpninger i rekkverk skal være høyst ${KRAV_APNING_REKKVERK} mm opp til minst 0,75\u00a0m høyde. `
+        + 'Er rekkverket over 1,0\u00a0m, gjelder det opp til 0,25\u00a0m under toppen. '
         + 'Det gjelder også mellom rekkverket og gulv eller trinn.',
       kilde: KILDE_REKKVERK,
     });
@@ -124,7 +125,7 @@ export function fordelSpiler(inndata) {
 //   spalte:     ønsket spalte (mm)
 // Gir { ok: true, bredde, bordbredde, onsket, antall, spalte, alternativer: [{ antall, spalte }],
 // forkant: [mm fra kanten], varsler } eller { ok: false, feil }.
-// Antall er det som gir spalten nærmest ønsket: (bredde + spalte) / (bordbredde + spalte), rundet.
+// Antall er det som gir spalten nærmest ønsket. Uten avrunding: (bredde + spalte) / (bordbredde + spalte).
 export function fordelBord(inndata) {
   const { bredde, bordbredde } = inndata;
   const onsket = inndata.spalte;
@@ -142,7 +143,11 @@ export function fordelBord(inndata) {
   const flest = Math.floor(bredde / bordbredde + EPS);
   if (flest < 2) return { ok: false, feil: ['Det får bare plass ett bord, så det blir ingen spalte å regne.'] };
   const spalteFor = (n) => (bredde - n * bordbredde) / (n - 1);
-  const antall = Math.max(2, Math.min(flest, Math.round((bredde + onsket) / (bordbredde + onsket))));
+  // Antallet som gir spalten nærmest ønsket: det hele tallet rett under eller rett over
+  const cirka = (bredde + onsket) / (bordbredde + onsket);
+  const innenfor = (n) => Math.max(2, Math.min(flest, n));
+  const [under, over] = [innenfor(Math.floor(cirka)), innenfor(Math.ceil(cirka))];
+  const antall = Math.abs(spalteFor(over) - onsket) <= Math.abs(spalteFor(under) - onsket) ? over : under;
   const alternativer = [antall - 1, antall + 1]
     .filter((n) => n >= 2 && n <= flest)
     .map((n) => ({ antall: n, spalte: spalteFor(n) }));

@@ -18,6 +18,9 @@ import { STANDARD_TRAPP, TRAPPETYPER, UTEAREAL } from './fagverdier.js';
 // Liten slingringsmonn for desimaltall i datamaskinen (en milliontedels mm).
 const SLINGRING = 1e-6;
 
+// Høyere enn dette er en skrivefeil, og ville låst appen med tusenvis av trinn.
+const MAKS_HOYDE = 20000;
+
 const LENGDEVALG = ['trinn', 'lengde', 'fri'];
 const OVRE_TRINN = ['dekke', 'eget'];
 
@@ -33,6 +36,7 @@ function kontrollerInndata(d) {
   const feil = [];
   const positiv = (verdi) => Number.isFinite(verdi) && verdi > 0;
   if (!positiv(d.hoyde)) feil.push('Høyden må være et tall større enn 0.');
+  if (d.hoyde > MAKS_HOYDE) feil.push(`Høyden er over ${MAKS_HOYDE / 1000} meter. Sjekk at målet er i mm.`);
   if (!LENGDEVALG.includes(d.lengdevalg)) feil.push(`Lengdevalg må være ${LENGDEVALG.join(', ')}.`);
   if (!OVRE_TRINN.includes(d.ovreTrinn)) feil.push("Øverste trinn må være 'dekke' eller 'eget'.");
   if (!TRAPPETYPER[d.type]) feil.push(`Ukjent type trapp: ${d.type}.`);
@@ -84,6 +88,10 @@ function varslerFor(l, d, inn) {
         + `${UTEAREAL.inntrinnMin} mm og stigning under ${UTEAREAL.vinkelUnder} grader. `
         + `Denne har inntrinn ${en(l.inntrinn)} mm og ${en(l.vinkel)} grader.` });
   }
+  // Lest på dibk.no 2026-12-29: § 12-14 første ledd bokstav a og b, § 12-15 andre og femte ledd
+  varsler.push({ niva: 'vite', type: 'handloper', kilde: 'TEK17 § 12-14 og § 12-15',
+    tekst: 'Trappa skal ha håndløper på begge sider, og minst én med overkant 800–900 mm over trinnene. '
+      + 'Rekkverk i trapp skal være minst 900 mm høyt, med åpninger på høyst 100 mm.' });
   return varsler;
 }
 

@@ -17,6 +17,10 @@ import { STANDARD_INNSTILLINGER, STANDARD_BREDDER } from './fagverdier.js';
 // Liten slingringsmonn for desimaltall i datamaskinen (en milliontedels mm).
 const SLINGRING = 1e-6;
 
+// Lengre enn dette er en skrivefeil (to tall skrevet i ett). Uten grensen låser appen seg, fordi
+// den prøver mange tusen bord.
+export const MAKS_LENGDE = 100000;
+
 const KOMBINASJONER = [
   ['U', 'U'],
   ['U', 'O'],
@@ -141,11 +145,12 @@ function spikerVarsel(g, spikring) {
 
 function kontrollerInndata(L, bu, bo, start, slutt, inn) {
   const feil = [];
-  for (const [navn, verdi] of [['Feltlengde', L], ['Bredde underligger', bu], ['Bredde overligger', bo]]) {
+  for (const [navn, verdi] of [['Feltlengde', L], ['Bredde på underbord', bu], ['Bredde på påbord', bo]]) {
     if (typeof verdi !== 'number' || !Number.isFinite(verdi) || verdi <= 0) {
       feil.push(`${navn} må være et tall større enn 0.`);
     }
   }
+  if (L > MAKS_LENGDE) feil.push(`Lengden er over ${MAKS_LENGDE / 1000} meter. Sjekk at målet er i mm.`);
   if (start !== 'U' && start !== 'O') feil.push("Start må være 'U' eller 'O'.");
   if (slutt !== 'U' && slutt !== 'O') feil.push("Slutt må være 'U' eller 'O'.");
   if (!(inn.oMin <= inn.oIdeal && inn.oIdeal <= inn.oMax)) {

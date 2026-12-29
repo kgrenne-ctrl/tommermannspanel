@@ -19,7 +19,9 @@ const en = (tall) => String(Math.round(tall * 10) / 10).replace('.', ',');
 // Høyden på linja gjennom forkantene av trinnene i x. Foran nederste trinn står man på gulvet.
 function ganglinje(l, x) {
   const H = l.opptrinn * l.antallOpptrinn;
-  if (x < 0) return 0;
+  // Går hullet helt fram til forkanten av nederste trinn, er det gulvet foran trappa som ligger under
+  // etasjeskilleren, ikke trinnet.
+  if (x <= SLINGRING) return 0;
   return Math.min(H, l.opptrinn * (x / l.inntrinn + 1));
 }
 

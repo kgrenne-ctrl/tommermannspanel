@@ -4,8 +4,11 @@
 // Gir null hvis feltet er tomt eller ikke er et tall.
 export function lesTall(tekst) {
   if (tekst === null || tekst === undefined) return null;
-  const renset = String(tekst).trim().replace(/\s/g, '').replace(',', '.');
+  const rent = String(tekst).replace(/\s/g, '');
+  const renset = rent.replace(',', '.');
   if (renset === '') return null;
+  // «2.400» og «12.500»: punktum som tusenskille. Uten dette ble 2.400 lest som 2,4 mm.
+  if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(rent)) return Number(rent.replace(/\./g, ''));
   const tall = Number(renset);
   return Number.isFinite(tall) ? tall : null;
 }
