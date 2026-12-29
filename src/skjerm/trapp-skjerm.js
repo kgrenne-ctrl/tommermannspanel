@@ -25,6 +25,10 @@ const INNSTILLINGER = ['onsketOpptrinn', 'formelIdeal', 'formelMin', 'formelMax'
 const VANGE = ['trinnTykkelse', 'vangeBredde', 'beleggNede', 'vangeTykkelse', 'antallVanger', 'utstikk', 'overkant'];
 const MATERIAL = ['maksAvstandVangerTynn', 'maksAvstandVangerTykk', 'kapptillegg', 'svinn'];
 
+// Delene snarveiene øverst går til. Står her oppe fordi en lagret trapp tegnes med en gang siden åpnes.
+const DELER = [['trapp-skjema', 'Mål'], ['t-del-resultat', 'Resultat'], ['t-del-tegning', 'Tegning'], ['t-del-vange', 'Vangen'],
+  ['t-del-trinn', 'Trinn'], ['t-del-materialer', 'Materialer']];
+
 // Det som vises nå, til utskrift og deling av materiallista
 let sisteTrapp = null;  // { tilstand, d, l, vange, valg, liste }
 
@@ -378,8 +382,10 @@ function oppdater() {
     : (tb && tb.bredde === null) ? 'Skriv inn bordbredden.'
       : (inndata.lengdevalg === 'lengde' && inndata.lengde === null) ? 'Skriv inn plassen til trappa.'
         : null;
+  visBruk();
   if (mangler) {
     sisteSvar = null;
+    visHurtig(null);
     resultat.innerHTML = `<p class="hjelp stor">${mangler}</p>`;
     return;
   }
@@ -387,11 +393,13 @@ function oppdater() {
   const svar = losTrapp(inndata);
   sisteSvar = svar;
   if (svar.feil) {
+    visHurtig(null);
     resultat.innerHTML = `<section class="del">${boks('feil', svar.feil.map((t) => `<p>${t}</p>`).join(''))}</section>`;
     return;
   }
   if (!svar.ok) {
     resultat.innerHTML = visIngenLosning(svar);
+    visHurtig(null);
     return;
   }
   const indeks = Math.min(valgtIndeks, svar.alle.length - 1);
@@ -402,10 +410,30 @@ function oppdater() {
   const hull = trapphull(inndata, l);
   sisteTrapp = vange.ok ? { tilstand: lesTilstand(), d: inndata, l, vange, valg, liste, hull, hoyde: svar.hoyde } : null;
   resultat.innerHTML = visTrapp(l, svar, indeks, inndata, vange, valg, liste, hull);
+  visHurtig(resultat.querySelector('.del-topp .merke')?.outerHTML ?? '');
   if (vange.ok) {
     merking = { steg: lagMerkesteg(vange, l, valg), vange, l, valg };
     visMerkesteg(merkeIndeks);
   }
+}
+
+// Snarveiene øverst til delene av resultatet, som i Hel vegg. Skjules til det finnes et resultat.
+function visHurtig(merke) {
+  const rad = finn('t-hurtig');
+  rad.hidden = merke === null;
+  rad.innerHTML = merke === null ? '' : `<span class="hurtig-vegg">${merke}</span>`
+    + DELER.filter(([id]) => finn(id)).map(([id, tekst]) => `<a href="#${id}">${tekst}</a>`).join('');
+}
+
+// Merket «I bruk» på delene som kan være sammenlagt, så ingen valg virker uten at man ser det
+function visBruk() {
+  const fylt = (id) => !finn(`${id}-felt`)?.hidden && (lesTall(finn(id).value) ?? 0) !== 0;
+  const endret = [...INNSTILLINGER, ...MATERIAL].some((n) => {
+    const tall = lesTall(finn(`t-${n}`).value);
+    return tall !== null && tall !== STANDARD_TRAPP[n];
+  });
+  finn('t-flere-merke').hidden = !(fylt('t-utstikk') || fylt('t-overkant') || finn('t-tetteOpptrinn').checked || endret);
+  finn('t-trapphull-merke').hidden = !(fylt('t-etasjeskiller') || fylt('t-hullLengde'));
 }
 
 function statusMerke(varsler) {
@@ -440,7 +468,7 @@ function visTrapp(l, svar, indeks, inndata, vange, valg, liste, hull) {
     .filter(({ a, i }) => a.innenforFormel || i < 2 || i === indeks);
   const andre = brukbare.length > 1
     ? `<h3>Andre måter å dele trappa på</h3><div class="alternativer">${brukbare.map(({ a, i }) => `
-        <button type="button" data-losning="${i}" class="${i === indeks ? 'aktiv' : ''}">
+        <button type="button" data-losning="${i}" class="${i === indeks ? 'aktiv' : ''}" aria-pressed="${i === indeks}">
           ${a.antallOpptrinn} opptrinn à ${mm(a.opptrinn, 1)} mm, inntrinn ${mm(a.inntrinn, 1)} mm,
           trappeformel ${mm(a.formel, 1)}${a.innenforFormel ? '' : ' (utenfor anbefalt)'}
         </button>`).join('')}</div>`
@@ -451,7 +479,7 @@ function visTrapp(l, svar, indeks, inndata, vange, valg, liste, hull) {
     ? 'Kanten av dekket er øverste trinn.' : 'Øverste trinn ligger i samme høyde som dekket.';
 
   return `
-    <section class="del">
+    <section class="del" id="t-del-resultat">
     <div class="del-topp"><h2>Resultat</h2>${statusMerke(varsler)}</div>
     <div class="nokkeltall">
       ${kort('Opptrinn', `${mm(l.opptrinn, 1)} mm`, `${l.antallOpptrinn} opptrinn`)}
@@ -466,7 +494,7 @@ function visTrapp(l, svar, indeks, inndata, vange, valg, liste, hull) {
     ${vange.ok ? '<button type="button" class="knapp bred" id="t-skriv-ut">Skriv ut / PDF</button>' : ''}
     </section>
 
-    <section class="del">
+    <section class="del" id="t-del-tegning">
     <h2>Tegning</h2>
     ${zoomBoks('trapp', tegnTrapp(l, vange, { ...valg, trapphull: hull?.ok ? hull : null }))}
     <p class="hjelp">Sett fra siden, i riktig målestokk. ${toppTekst} Vangen er ${vange.type === 'hel' ? 'hel: trinnene står' : 'uttatt: trinnene ligger'}
@@ -478,7 +506,7 @@ function visTrapp(l, svar, indeks, inndata, vange, valg, liste, hull) {
 
     ${visVange(l, vange, valg)}
 
-    <section class="del">
+    <section class="del" id="t-del-trinn">
     <h2>Trinn for trinn</h2>
     <p class="hjelp">Høyde er overkant trinn over ferdig underlag. Forkant er vannrett fra forkant av nederste
       trinn. Hvert mål er regnet fra 0, så feilen vokser ikke oppover trappa.</p>
@@ -521,7 +549,7 @@ function visMaterialer(liste, l) {
   const vite = liste.varsler.filter((v) => v.niva === 'vite').map((v) => `<p>${v.tekst}</p>`).join('');
   const valgt = liste.antallVanger === liste.anbefaltVanger ? 'Som anbefalt' : `Anbefalt ${liste.anbefaltVanger}`;
   return `
-    <section class="del">
+    <section class="del" id="t-del-materialer">
     <h2>Materialer</h2>
     <div class="nokkeltall">
       ${kort('Vanger', `${liste.antallVanger} stk`, `${mm(liste.avstandVanger)} mm mellom (c/c). ${valgt}`)}
@@ -567,7 +595,7 @@ function visVange(l, v, valg) {
     .map((st) => `<li><strong>${st.tittel}</strong> ${st.tekst}${tegninger[st.id]}</li>`).join('');
 
   return `
-    <section class="del">
+    <section class="del" id="t-del-vange">
     <h2>Vangen</h2>
     <div class="nokkeltall">
       ${v.type === 'hel'

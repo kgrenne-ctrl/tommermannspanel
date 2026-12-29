@@ -9,7 +9,7 @@
   --tekst-gra: #5B6472;        /* undertitler, hjelpetekst */
   --linje: #D7DEE6;            /* hårstreker */
   --kant: #B9C4D2;             /* kanten på felt man skriver i */
-  --plassholder: #7A8697;      /* eksempeltall i tomme felt */
+  --plassholder: #6A7585;      /* eksempeltall i tomme felt */
   --flate: #EEF3FA;            /* infobokser og rolige knapper */
   --stripe: #F7F9FC;           /* annenhver rad i tabeller */
   --side: #F1F4F8;             /* bakgrunnen bak kortene */
@@ -49,12 +49,14 @@
   --radius: 14px;              /* kort */
   --radius-liten: 10px;        /* felt og knapper */
   --bunn-hoyde: 72px;          /* linja nederst på telefonen */
-  --hurtig-hoyde: 60px;        /* snarveiene øverst, brukes når siden blar til en del */
+  --verktoy-hoyde: 60px;       /* raden med Kledning, Trapp og Matte når den står fast øverst */
+  --hurtig-hoyde: 54px;        /* snarveiene øverst, brukes når siden blar til en del */
 }
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* Fast rad øverst og linja nederst skal aldri dekke feltet man går til */
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding: calc(var(--verktoy-hoyde) + 8px) 0 calc(var(--bunn-hoyde) + 8px); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body {
@@ -116,7 +118,6 @@ main {
   box-shadow: var(--skygge);
   padding: 16px;
   margin: 0 0 12px;
-  scroll-margin-top: calc(var(--hurtig-hoyde) + 8px);
 }
 
 .del > :last-child { margin-bottom: 0; }
@@ -145,7 +146,6 @@ h3 {
   font-size: 16px;
   color: var(--bla-mork);
   margin: 22px 0 8px;
-  scroll-margin-top: calc(var(--hurtig-hoyde) + 8px);
 }
 
 h4 {
@@ -225,7 +225,8 @@ input[type="text"]:focus, select:focus, textarea:focus {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  padding: 4px;
+  padding: 3px;
+  border: 1px solid var(--kant);
   border-radius: 12px;
   background: var(--flate);
 }
@@ -274,7 +275,6 @@ input[type="text"]:focus, select:focus, textarea:focus {
 /* Valg inne i et verktøy (Ett felt | Hel vegg) er roligere enn verktøyvalget over (Kledning | Trapp) */
 .undervalg {
   background: var(--flate);
-  border-color: transparent;
   box-shadow: none;
 }
 
@@ -567,8 +567,11 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 
 .alternativer button:hover { border-color: var(--kant); }
 
+.alternativer button.aktiv::after { content: 'Valgt'; display: block; margin-top: 2px; font-size: 14px; color: var(--bakoy-bla); }
+
 .alternativer button.aktiv {
   border-color: var(--bakoy-bla);
+  box-shadow: inset 0 0 0 1px var(--bakoy-bla);
   background: var(--flate);
   font-weight: 600;
 }
@@ -632,14 +635,14 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 /* Snarveier som blir stående øverst når man blar: veggen som vises, og lenker til delene */
 .hurtig {
   position: sticky;
-  top: 0;
+  top: var(--verktoy-hoyde);
   z-index: 20;
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: var(--hurtig-hoyde);
   margin: 0 -12px 12px;
-  padding: 8px 12px;
+  padding: 4px 12px;
   background: var(--hvit);
   border-bottom: 1px solid var(--linje);
   box-shadow: var(--skygge-topp);
@@ -675,7 +678,8 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
 
 .hurtig a:hover { background: var(--bla-lys); }
 
-#vegg-skjema { scroll-margin-top: calc(var(--hurtig-hoyde) + 8px); }
+/* Der snarveiene også står fast, må det være plass til dem over delen man går til */
+#vegg-del :is(form, .del, h3, .feltkort, input, select), #trapp-del :is(form, .del, input, select) { scroll-margin-top: var(--hurtig-hoyde); }
 
 .apning {
   border: 1px solid var(--linje);
@@ -698,7 +702,6 @@ summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; bo
   border-radius: var(--radius-liten);
   margin-bottom: 8px;
   background: var(--hvit);
-  scroll-margin-top: calc(var(--hurtig-hoyde) + 8px);
 }
 
 .feltkort > summary {
@@ -975,7 +978,22 @@ footer p { margin: 4px 0; }
 .forside-pil { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--bakoy-bla); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Inne i et verktøy: hjemknapp og bryter på samme rad */
-.verktoyrad { display: flex; gap: 8px; align-items: stretch; margin: 0 0 12px; }
+/* Står fast øverst når man blar, så man kan bytte verktøy fra hvor som helst på siden */
+.verktoyrad {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  height: var(--verktoy-hoyde);
+  margin: -12px -12px 8px;
+  padding: 4px 12px;
+  background: var(--side);
+}
+.verktoyrad.festet { box-shadow: var(--skygge-topp); }
+.verktoyrad .modusvalg { padding: 2px; }
+.verktoyrad .modusvalg span { min-height: 46px; }
 .verktoyrad .modusvalg { flex: 1; min-width: 0; margin: 0; }
 .hjemknapp {
   flex: none;
@@ -1057,6 +1075,52 @@ footer p { margin: 4px 0; }
 .matte-valg:hover { border-color: var(--bla-lys); }
 .matte-valg:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--fokus); }
 
+/* Hver utregning i lista: hele raden åpner den, stjerna til høyre gjør den til favoritt */
+.matte-rad { display: flex; min-width: 0; background: var(--flate); border-radius: var(--radius-liten); }
+.matte-rad .matte-valg { flex: 1; min-width: 0; padding-right: 4px; }
+.matte-stjerne {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-liten);
+  background: none;
+  cursor: pointer;
+}
+.matte-stjerne svg { width: 26px; height: 26px; fill: none; stroke: var(--tekst-gra); stroke-width: 1.7; stroke-linejoin: round; }
+.matte-stjerne[aria-pressed="true"] svg { fill: var(--bakoy-oransje); stroke: var(--bakoy-oransje); }
+.matte-stjerne:focus-visible, .matte-sist button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--fokus); }
+.del-topp .matte-stjerne { margin: -8px -8px -8px 0; }
+.matte-sist { display: flex; flex-wrap: wrap; gap: 8px; }
+.matte-sist button {
+  min-height: 46px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--kant);
+  border-radius: 999px;
+  background: var(--hvit);
+  color: var(--bla-mork);
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.matte-sok { margin-bottom: 4px; }
+
+/* Snarveiene under kortene på forsiden */
+.forside-undertittel { margin: 24px 4px 10px; }
+#forside-snarveier .matte-valg { background: var(--hvit); border: 1px solid var(--linje); box-shadow: var(--skygge); text-decoration: none; }
+#forside-snarveier .matte-valg strong { font-size: 16px; line-height: 1.25; }
+
+/* Sammenleggbare deler av skjemaet: hva de inneholder, og om noe er fylt inn */
+.detaljer > summary small { display: block; font-size: 14px; font-weight: 400; color: var(--tekst-gra); }
+.detaljer > summary .merke-bruk { margin-left: auto; background: var(--bakoy-bla); color: var(--hvit); box-shadow: none; }
+.detaljer > summary .merke-bruk:not([hidden]) + *, .detaljer > summary:has(.merke-bruk:not([hidden]))::after { margin-left: 4px; }
+.skjema-slutt { margin: 0 0 12px; }
+.skjema-slutt .lenkeknapp { background: var(--hvit); border-color: var(--linje); }
+
 .matte-felt > .felt { margin-bottom: 6px; }
 .matte-felt > .hjelp { margin: 0 0 14px; }
 
@@ -1115,11 +1179,20 @@ input[aria-invalid="true"], input[aria-invalid="true"]:focus { border-color: var
   border-top: 1px solid var(--linje);
   box-shadow: var(--skygge-bunn);
 }
+.bunnlinje { transition: transform 0.15s; }
+.bunnlinje.tastatur { transform: translateY(110%); }
 .bunn-tall { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-weight: 600; font-size: 16px; line-height: 1.25; }
 .bunn-tall small { display: block; font-size: 13px; font-weight: 600; color: var(--tekst-gra); }
 .bunn-tall strong { font-size: 19px; color: var(--bakoy-bla); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bunnlinje .knapp { flex: none; min-height: 52px; }
 .har-bunnlinje footer { padding-bottom: calc(var(--bunn-hoyde) + 28px + env(safe-area-inset-bottom)); }
+
+/* Telefonen på siden: skjermen er for lav til faste rader øverst */
+@media (max-height: 480px) and (max-width: 1099px) {
+  :root { --verktoy-hoyde: 0px; }
+  .verktoyrad { position: static; height: 60px; }
+  .bunnlinje { min-height: 0; padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+}
 
 /* ---------- «Ett og ett mål» (merkemodus.js): over hele skjermen, knappene nederst ---------- */
 
@@ -1162,7 +1235,7 @@ input[aria-invalid="true"], input[aria-invalid="true"]:focus { border-color: var
   .merke-kontroll .knapp { font-size: 15px; padding-left: 6px; padding-right: 6px; }
   .toppband img { height: 23px; }
   .toppband h1 { font-size: 17px; }
-  .verktoyrad .modusvalg span { font-size: 15px; }
+  .valgknapper span, .verktoyrad .modusvalg span { font-size: 15px; text-align: center; line-height: 1.2; }
   .hjemknapp { width: 48px; }
 }
 
@@ -1175,6 +1248,8 @@ input[aria-invalid="true"], input[aria-invalid="true"]:focus { border-color: var
   .toppband .undertittel { font-size: 15px; }
   main { padding: 16px; }
   .hurtig { margin: 0 0 12px; border: 1px solid var(--linje); border-radius: var(--radius); }
+  .verktoyrad { margin: -16px -16px 12px; padding: 4px 16px; }
+  #forside-snarveier { grid-template-columns: 1fr 1fr; }
   .del { padding: 20px; }
   .nokkeltall { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .nokkeltall .kort:last-child:nth-child(odd) { grid-column: auto; }
@@ -1184,6 +1259,10 @@ input[aria-invalid="true"], input[aria-invalid="true"]:focus { border-color: var
 /* Bred skjerm: det man fyller inn står til venstre, resultatet til høyre. Skjemaet blir stående
    og blar for seg selv, så resultatet kan leses mens man endrer målene. */
 @media (min-width: 1100px) {
+  :root { --verktoy-hoyde: 0px; }
+  html { scroll-padding: 8px 0; }
+  .verktoyrad { position: static; height: auto; margin: 0 0 12px; padding: 0; }
+  .verktoyrad.festet { box-shadow: none; }
   .bunnlinje { display: none; }
   .har-bunnlinje footer { padding-bottom: 28px; }
   main { max-width: 1320px; padding: 20px 24px; }
@@ -1205,7 +1284,7 @@ input[aria-invalid="true"], input[aria-invalid="true"]:focus { border-color: var
     padding-right: 6px;
     scrollbar-width: thin;
   }
-  #vegg-skjema {
+  #vegg-skjema, .hurtig:not([hidden]) ~ #trapp-skjema {
     top: calc(var(--hurtig-hoyde) + 12px);
     max-height: calc(100vh - var(--hurtig-hoyde) - 24px);
   }

@@ -16,6 +16,7 @@
 //   liste kan også ha merk: true («Ett og ett mål» i stor skrift, bare for løpende mål) og
 //              brytes: true (lang tekst i cellene)
 //   felt kan ha halv: true (to felt ved siden av hverandre)
+//   sok:       andre ord man kan søke etter i menyen
 //   eksempel:  verdiene «Fyll inn eksempel» legger inn (skal alltid gå opp)
 // d er det som er fylt inn: tall for tallfelt (null når tomt eller skjult), tekst for valg.
 // Ingen kobling til nettleseren her, så alt kan testes med node --test.
@@ -64,6 +65,7 @@ const FALL_UTGANGSPUNKT = {
 
 const fallOgTakvinkel = {
   id: 'fall',
+  sok: 'sluk bad helling grader prosent takfall terrasse',
   gruppe: 'fall',
   tittel: 'Fall og takvinkel',
   beskrivelse: 'Grader, prosent, 1:x og mm per meter, og fall over en lengde',
@@ -182,6 +184,7 @@ const TREKANT_UTREGNING = {
 
 const trekanten = {
   id: 'trekant',
+  sok: 'pytagoras hypotenus skråkant vinkel',
   gruppe: 'fall',
   tittel: 'Trekanten',
   beskrivelse: 'Liggende, stående, skrå og vinkel. To kjente gir resten, med vinkel på saga',
@@ -236,6 +239,7 @@ const trekanten = {
 
 const oppforing = {
   id: 'oppforing',
+  sok: 'kile avretting flatt tak lekt fall',
   gruppe: 'fall',
   tittel: 'Kiler og oppforing',
   beskrivelse: 'Høyden på oppforingen for hver c/c bortover, for flatt tak, terrasse og avretting',
@@ -312,6 +316,7 @@ const oppforing = {
 
 const diagonal = {
   id: 'diagonal',
+  sok: 'vinkelrett 3-4-5 firkant skjevt grunnmur fundament kryssmål',
   gruppe: 'vinkel',
   tittel: 'Rett vinkel og diagonal',
   beskrivelse: 'Diagonalen, 3-4-5 og hvor mye hjørnet står feil ut fra to målte diagonaler',
@@ -376,6 +381,7 @@ const LIKT_MAKS = { lik: 'Største c/c (mm)', fast: 'C/c (mm)', lekter: 'Størst
 
 const likAvstand = {
   id: 'likAvstand',
+  sok: 'c/c cc senteravstand stender bjelkelag lekter deling',
   gruppe: 'inndeling',
   tittel: 'Lik avstand',
   beskrivelse: 'Del en lengde i like felt, fast c/c med rest, eller lekter med minste og største avstand',
@@ -462,6 +468,7 @@ const likAvstand = {
 
 const spiler = {
   id: 'spiler',
+  sok: 'gelender sprosser balkong',
   gruppe: 'inndeling',
   tittel: 'Spiler og rekkverk',
   beskrivelse: 'Antall spiler og nøyaktig åpning mellom stolpene, under kravet på 100 mm',
@@ -524,6 +531,7 @@ const spiler = {
 
 const bord = {
   id: 'bord',
+  sok: 'terrasse platting dekke spalte kledning',
   gruppe: 'inndeling',
   tittel: 'Terrassebord og spaltekledning',
   beskrivelse: 'Antall hele bord og nøyaktig spalte, med ett bord færre og ett mer',
@@ -568,6 +576,7 @@ const vinkelFelt = { id: 'vinkel', type: 'tall', ledetekst: 'Takvinkel (grader)'
 
 const sperre = {
   id: 'sperre',
+  sok: 'tak taksperre fuglemunn loddsnitt møne',
   gruppe: 'fall',
   tittel: 'Sperre',
   beskrivelse: 'Lengde, emne, loddsnitt og fuglemunn fra løp, takvinkel og utstikk',
@@ -667,6 +676,7 @@ const sperre = {
 
 const gavlstendere = {
   id: 'gavl',
+  sok: 'skråvegg stender svill',
   gruppe: 'fall',
   tittel: 'Stendere i gavl og skråvegg',
   beskrivelse: 'Lengden på hver stender under en skrå svill, kort og lang side, og vinkel på saga',
@@ -731,6 +741,7 @@ const gavlstendere = {
 
 const takflate = {
   id: 'takflate',
+  sok: 'areal takstein undertak kvadratmeter m2',
   gruppe: 'fall',
   tittel: 'Takflate',
   beskrivelse: 'Grunnflate regnet om til flaten langs taket, til takstein, undertak og lekter',
@@ -785,6 +796,7 @@ const takflate = {
 
 const gjaering = {
   id: 'gjaering',
+  sok: 'gjære vinkel saga listverk hjørne',
   gruppe: 'vinkel',
   tittel: 'Gjæring i hjørne',
   beskrivelse: 'Målt vinkel i hjørnet gir vinkel på emnet og hva saga skal stå på',
@@ -830,6 +842,7 @@ const gjaering = {
 
 const mangekant = {
   id: 'mangekant',
+  sok: 'sekskant åttekant paviljong',
   gruppe: 'vinkel',
   tittel: 'Mangekant',
   beskrivelse: 'Gjæring og sidelengde for sekskant, åttekant og andre mangekanter',
@@ -895,6 +908,7 @@ const mangekant = {
 
 const sammensatt = {
   id: 'sammensatt',
+  sok: 'taklist gjære kapp gjærsag',
   gruppe: 'vinkel',
   tittel: 'Sammensatt gjæring',
   beskrivelse: 'Taklist som ligger flatt på saga: dreieskive og blad, og den enkle metoden',
@@ -960,6 +974,7 @@ const BETONG_STYKK = { plate: 'plate', rund: 'søyle', firkant: 'søyle' };
 
 const betong = {
   id: 'betong',
+  sok: 'støp støping såle søyle plate fundament kubikk m3',
   gruppe: 'areal',
   tittel: 'Betong',
   beskrivelse: 'Kubikk til plate, såle, søyler og trapp, med svinn',
@@ -1030,6 +1045,7 @@ const bitVises = (i) => (v) => i === 1 || fylt(v, `l${i - 1}`) || fylt(v, `l${i}
 
 const kappliste = {
   id: 'kappliste',
+  sok: 'kapp svinn lengder bestilling løpemeter materialer',
   gruppe: 'mengde',
   tittel: 'Kappliste',
   beskrivelse: 'Hvor mange lengder du trenger, og hva du kapper av hver',
@@ -1091,6 +1107,16 @@ export const KALKULATORER = Object.freeze([
   fallOgTakvinkel, trekanten, oppforing, sperre, gavlstendere, takflate,
   gjaering, mangekant, sammensatt, diagonal, likAvstand, spiler, bord, betong, kappliste,
 ]);
+
+// Søk i menyen: alle ordene må finnes i tittelen, beskrivelsen eller søkeordene. Treff i tittelen
+// kommer først. Tomt søk gir hele lista.
+export function sokKalkulatorer(tekst) {
+  const ord = String(tekst ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  const iTittel = (k) => ord.every((o) => k.tittel.toLowerCase().includes(o));
+  return KALKULATORER
+    .filter((k) => ord.every((o) => `${k.tittel} ${k.beskrivelse} ${k.sok}`.toLowerCase().includes(o)))
+    .sort((a, b) => iTittel(b) - iTittel(a));
+}
 
 export function finnKalkulator(id) {
   return KALKULATORER.find((k) => k.id === id) ?? null;

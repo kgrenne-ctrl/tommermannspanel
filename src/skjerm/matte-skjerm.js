@@ -1,9 +1,10 @@
 // Skjermdelen for Matte: menyen med utregningene, og skjema og resultat for den som er åpen.
 // Alt bygges ut fra oppføringene i matte-liste.js. Regner aldri selv, all matematikk ligger i
 // src/matte/. Adressen styrer hva som vises: #matte er menyen, #matte/fall en utregning (se verktoy.js).
-// Lagres under nøkkelen «matte»: { apen, verdier: { [id]: {...} }, sist: [id] }.
+// Lagres under nøkkelen «matte»: { apen, verdier: { [id]: {...} }, sist: [id],
+// favoritter: [id] }.
 
-import { GRUPPER, KALKULATORER, finnKalkulator, tekstFor, startverdier, erSynlig, lesInndata } from './matte-liste.js';
+import { GRUPPER, KALKULATORER, finnKalkulator, sokKalkulatorer, tekstFor, startverdier, erSynlig, lesInndata } from './matte-liste.js';
 import { kort, boks } from './biter.js';
 import { lagre, hent } from './lagring.js';
 import { ikonSvg } from './matte-ikoner.js';
@@ -12,37 +13,70 @@ import { lesTall } from './format.js';
 
 const rot = document.getElementById('matte-del');
 
-// «Sist brukt» øverst i menyen vises først når lista er så lang at det hjelper.
-const SIST_ANTALL = 3;
-const SIST_FRA_ANTALL = 5;
+// Så mange av de sist brukte som huskes
+const SIST_ANTALL = 4;
 
 const lagret = hent('matte');
 const tilstand = {
   apen: lagret?.apen && finnKalkulator(lagret.apen) ? lagret.apen : null,
   verdier: lagret?.verdier ?? {},
   sist: (lagret?.sist ?? []).filter((id) => finnKalkulator(id)),
+  favoritter: (lagret?.favoritter ?? []).filter((id) => finnKalkulator(id)),
 };
 
 const lagreTilstand = () => lagre('matte', tilstand);
 
 // ---------- Menyen ----------
 
+let sok = '';
+
+const STJERNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>';
+
+function stjerneKnapp(k) {
+  const er = tilstand.favoritter.includes(k.id);
+  return `<button type="button" class="matte-stjerne" data-stjerne="${k.id}" aria-pressed="${er}" aria-label="Favoritt: ${k.tittel}">${STJERNE}</button>`;
+}
+
 function menyKnapp(k) {
-  return `<button type="button" class="matte-valg" data-kalk="${k.id}">
+  return `<div class="matte-rad"><button type="button" class="matte-valg" data-kalk="${k.id}">
     <span class="matte-ikon">${ikonSvg(k.id)}</span>
-    <span class="matte-valg-tekst"><strong>${k.tittel}</strong><span>${k.beskrivelse}</span></span></button>`;
+    <span class="matte-valg-tekst"><strong>${k.tittel}</strong><span>${k.beskrivelse}</span></span></button>${stjerneKnapp(k)}</div>`;
+}
+
+function menyListe() {
+  if (sok.trim()) {
+    const treff = sokKalkulatorer(sok);
+    return treff.length ? `<div class="matte-meny">${treff.map(menyKnapp).join('')}</div>`
+      : '<p class="hjelp stor">Ingen utregning passer til søket. Prøv et annet ord.</p>';
+  }
+  const deler = [];
+  // Sist brukt er små knapper på én linje eller to, så lista under ikke skyves langt ned
+  const sist = tilstand.sist.filter((id) => !tilstand.favoritter.includes(id));
+  if (sist.length) {
+    deler.push(`<h3>Sist brukt</h3><div class="matte-sist">${sist.map((id) =>
+      `<button type="button" data-kalk="${id}">${finnKalkulator(id).tittel}</button>`).join('')}</div>`);
+  }
+  if (tilstand.favoritter.length) {
+    deler.push(`<h3>Favoritter</h3><div class="matte-meny">${tilstand.favoritter.map((id) => menyKnapp(finnKalkulator(id))).join('')}</div>`);
+  }
+  for (const g of GRUPPER) {
+    const iGruppa = KALKULATORER.filter((k) => k.gruppe === g.id && !tilstand.favoritter.includes(k.id));
+    if (iGruppa.length) deler.push(`<h3>${g.tittel}</h3><div class="matte-meny">${iGruppa.map(menyKnapp).join('')}</div>`);
+  }
+  return deler.join('');
 }
 
 function visMeny() {
-  const deler = [];
-  if (KALKULATORER.length >= SIST_FRA_ANTALL && tilstand.sist.length) {
-    deler.push(`<h3>Sist brukt</h3><div class="matte-meny">${tilstand.sist.map((id) => menyKnapp(finnKalkulator(id))).join('')}</div>`);
-  }
-  for (const g of GRUPPER) {
-    const iGruppa = KALKULATORER.filter((k) => k.gruppe === g.id);
-    if (iGruppa.length) deler.push(`<h3>${g.tittel}</h3><div class="matte-meny">${iGruppa.map(menyKnapp).join('')}</div>`);
-  }
-  rot.innerHTML = `<section class="del"><h2>Hva vil du regne ut?</h2>${deler.join('')}</section>`;
+  sok = '';
+  rot.innerHTML = `<section class="del"><h2>Hva vil du regne ut?</h2>
+    <label class="felt matte-sok"><span>Søk</span>
+      <input type="text" id="matte-sok" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="f.eks. rekkverk eller sluk"></label>
+    <div id="matte-liste">${menyListe()}</div></section>`;
+}
+
+// Snarveiene på forsiden: favorittene først, så de sist brukte. Ingen av delene gir en tom liste.
+export function snarveier() {
+  return [...new Set([...tilstand.favoritter, ...tilstand.sist])].slice(0, 4).map(finnKalkulator);
 }
 
 // ---------- Skjema ----------
@@ -71,7 +105,7 @@ function visKalkulator(k) {
     <div class="matte-kalk">
       <form id="matte-skjema" autocomplete="off" onsubmit="return false">
         <section class="del">
-          <h2>${k.tittel}</h2>
+          <div class="del-topp"><h2>${k.tittel}</h2>${stjerneKnapp(k)}</div>
           <div class="matte-rutenett">${k.felt.map((f) => feltHtml(f, v)).join('')}</div>
           <div class="knapperad to">
             <button type="button" class="knapp lenkeknapp" data-eksempel>Fyll inn eksempel</button>
@@ -155,6 +189,7 @@ function visResultat(k) {
 
 // Åpnet fra menyen: da ligger menyen ett steg tilbake i historikken
 let fraMenyen = false;
+export const glemMenyen = () => { fraMenyen = false; }; // man er tilbake på forsiden
 
 export const apenUtregning = () => tilstand.apen;
 
@@ -191,6 +226,23 @@ rot.addEventListener('click', (hendelse) => {
   if (!knapp) return;
   if (knapp.dataset.kalk) { fraMenyen = true; window.location.hash = `#matte/${knapp.dataset.kalk}`; return; }
   if (knapp.dataset.tilbake !== undefined) { lukk(); return; }
+  if (knapp.dataset.stjerne) {
+    const id = knapp.dataset.stjerne;
+    const er = tilstand.favoritter.includes(id);
+    tilstand.favoritter = er ? tilstand.favoritter.filter((f) => f !== id) : [...tilstand.favoritter, id];
+    lagreTilstand();
+    if (tilstand.apen) {
+      knapp.setAttribute('aria-pressed', String(!er));
+    } else {
+      // Lista over endrer høyde. Hold knappen på samme sted på skjermen, så man ikke mister plassen.
+      const foer = knapp.getBoundingClientRect().top;
+      document.getElementById('matte-liste').innerHTML = menyListe();
+      const ny = rot.querySelector(`[data-stjerne="${id}"]`);
+      window.scrollBy({ top: ny.getBoundingClientRect().top - foer, behavior: 'instant' });
+      ny.focus({ preventScroll: true });
+    }
+    return;
+  }
   const k = finnKalkulator(tilstand.apen);
   if (!k) return;
   if (knapp.dataset.eksempel !== undefined) {
@@ -208,6 +260,11 @@ rot.addEventListener('click', (hendelse) => {
 
 // Regn på nytt bare på 'input' (se CLAUDE.md om hvorfor ikke 'change'). Nedtrekk sender også 'input'.
 rot.addEventListener('input', (hendelse) => {
+  if (hendelse.target.id === 'matte-sok') {
+    sok = hendelse.target.value;
+    document.getElementById('matte-liste').innerHTML = menyListe();
+    return;
+  }
   const felt = hendelse.target.closest('[data-felt-id]');
   const k = finnKalkulator(tilstand.apen);
   if (!felt || !k) return;
